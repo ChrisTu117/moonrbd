@@ -1,0 +1,81 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ChrisTu117/moonrbd/rbd"
+
+import {
+  "ChrisTu117/moonrbd/spatial",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn aba(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) -> FixedArray[Double]
+
+pub fn center_of_mass(Model, FixedArray[Double]) -> @spatial.Vec3
+
+pub fn crba(Model, FixedArray[Double]) -> Matrix
+
+pub fn forward_kinematics(Model, FixedArray[Double]) -> Kinematics
+
+pub fn gravity_torques(Model, FixedArray[Double]) -> FixedArray[Double]
+
+pub fn kinetic_energy(Model, FixedArray[Double], FixedArray[Double]) -> Double
+
+pub fn nonlinear_effects(Model, FixedArray[Double], FixedArray[Double]) -> FixedArray[Double]
+
+pub fn potential_energy(Model, FixedArray[Double]) -> Double
+
+pub fn rnea(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) -> FixedArray[Double]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum JointKind {
+  Revolute(@spatial.Vec3)
+  Prismatic(@spatial.Vec3)
+  Spherical
+  FreeFlyer
+}
+pub fn JointKind::nq(Self) -> Int32
+pub fn JointKind::nv(Self) -> Int32
+pub fn JointKind::subspace(Self) -> Array[@spatial.Motion]
+pub fn JointKind::transform(Self, FixedArray[Double], Int32) -> @spatial.SE3
+
+pub(all) struct Kinematics {
+  to_parent : Array[@spatial.SE3]
+  to_world : Array[@spatial.SE3]
+}
+
+pub(all) struct Matrix {
+  rows : Int32
+  cols : Int32
+  data : FixedArray[Double]
+}
+pub fn Matrix::at(Self, Int32, Int32) -> Double
+pub fn Matrix::cholesky_solve(Self, FixedArray[Double]) -> FixedArray[Double]
+pub fn Matrix::mul_vec(Self, FixedArray[Double]) -> FixedArray[Double]
+pub fn Matrix::set(Self, Int32, Int32, Double) -> Unit
+pub fn Matrix::zero(Int32, Int32) -> Self
+
+pub(all) struct Model {
+  names : Array[String]
+  parents : Array[Int32]
+  kinds : Array[JointKind]
+  placements : Array[@spatial.SE3]
+  inertias : Array[@spatial.Inertia]
+  idx_q : Array[Int32]
+  idx_v : Array[Int32]
+  mut nq : Int32
+  mut nv : Int32
+  mut gravity : @spatial.Motion
+}
+pub fn Model::add_joint(Self, Int32, JointKind, @spatial.SE3, String) -> Int32
+pub fn Model::append_body(Self, Int32, @spatial.Inertia, placement? : @spatial.SE3) -> Unit
+pub fn Model::joint_id(Self, String) -> Int32?
+pub fn Model::neutral(Self) -> FixedArray[Double]
+pub fn Model::new() -> Self
+pub fn Model::njoints(Self) -> Int32
+pub fn Model::total_mass(Self) -> Double
+
+// Type aliases
+
+// Traits

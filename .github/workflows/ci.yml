@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: moon version --all
+
+      - name: Require moonc 1.0.0-rc1 or later
+        run: |
+          v=$(moonc -v)
+          echo "moonc: $v"
+          major=$(echo "$v" | sed -E 's/^v?([0-9]+)\..*/\1/')
+          if [ "$major" -lt 1 ]; then
+            echo "moonc $v is older than 1.0.0-rc1"
+            exit 1
+          fi
+
+      - name: Update registry index
+        run: moon update
+
+      - name: Check (warnings are errors)
+        run: moon check --deny-warn
+
+      - name: Format check
+        run: moon fmt --check
+
+      - name: Interface files up to date
+        run: |
+          moon info
+          git diff --exit-code -- '*.mbti'
+
+      - name: Build (all backends)
+        run: moon build --target all
+
+      - name: Test (all backends)
+        run: moon test --target all
+
+      - name: Coverage (library lines, at least 90%)
+        run: moon coverage analyze -- -f summary | python3 tools/coverage.py 90
+
+      - name: Library has no FFI
+        run: |
+          if grep -rn 'extern ' src/spatial src/rbd --include='*.mbt'; then
+            echo "library packages must not use extern"
+            exit 1
+          fi
+
+      - name: Package
+        run: moon package --list
