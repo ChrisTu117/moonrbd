@@ -1,0 +1,7 @@
+import {
+  "ChrisTu117/moonrbd/spatial",
+}
+
+import {
+  "moonbitlang/core/math",
+} for "test"
