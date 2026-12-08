@@ -1,0 +1,132 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ChrisTu117/moonrbd/spatial"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Force {
+  lin : Vec3
+  ang : Vec3
+}
+pub fn Force::at(Self, Int32) -> Double
+pub fn Force::new(Vec3, Vec3) -> Self
+pub fn Force::scale(Self, Double) -> Self
+pub fn Force::zero() -> Self
+pub impl Add for Force
+pub impl Neg for Force
+pub impl Sub for Force
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Inertia {
+  mass : Double
+  com : Vec3
+  rot_inertia : Mat3
+}
+pub fn Inertia::kinetic_energy(Self, Motion) -> Double
+pub fn Inertia::mul_motion(Self, Motion) -> Force
+pub fn Inertia::new(Double, Vec3, Mat3) -> Self
+pub fn Inertia::zero() -> Self
+pub impl Add for Inertia
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Mat3 {
+  m00 : Double
+  m01 : Double
+  m02 : Double
+  m10 : Double
+  m11 : Double
+  m12 : Double
+  m20 : Double
+  m21 : Double
+  m22 : Double
+}
+pub fn Mat3::at(Self, Int32, Int32) -> Double
+pub fn Mat3::axis_angle(Vec3, Double) -> Self
+pub fn Mat3::diag(Double, Double, Double) -> Self
+pub fn Mat3::from_quaternion(Double, Double, Double, Double) -> Self
+pub fn Mat3::from_rpy(Double, Double, Double) -> Self
+pub fn Mat3::identity() -> Self
+pub fn Mat3::mul_vec(Self, Vec3) -> Vec3
+pub fn Mat3::new(Double, Double, Double, Double, Double, Double, Double, Double, Double) -> Self
+pub fn Mat3::scale(Self, Double) -> Self
+pub fn Mat3::skew(Vec3) -> Self
+pub fn Mat3::symmetric(Double, Double, Double, Double, Double, Double) -> Self
+pub fn Mat3::tmul_vec(Self, Vec3) -> Vec3
+pub fn Mat3::transpose(Self) -> Self
+pub fn Mat3::zero() -> Self
+pub impl Add for Mat3
+pub impl Mul for Mat3
+pub impl Sub for Mat3
+
+pub(all) struct Mat6 {
+  data : FixedArray[Double]
+}
+pub fn Mat6::add_assign(Self, Self) -> Unit
+pub fn Mat6::at(Self, Int32, Int32) -> Double
+pub fn Mat6::copy(Self) -> Self
+pub fn Mat6::from_inertia(Inertia) -> Self
+pub fn Mat6::mul_motion(Self, Motion) -> Force
+pub fn Mat6::set(Self, Int32, Int32, Double) -> Unit
+pub fn Mat6::sub_weighted_outer(Self, Array[Force], FixedArray[Double], Array[Force]) -> Unit
+pub fn Mat6::zero() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Motion {
+  lin : Vec3
+  ang : Vec3
+}
+pub fn Motion::at(Self, Int32) -> Double
+pub fn Motion::cross(Self, Self) -> Self
+pub fn Motion::cross_force(Self, Force) -> Force
+pub fn Motion::dot(Self, Force) -> Double
+pub fn Motion::new(Vec3, Vec3) -> Self
+pub fn Motion::scale(Self, Double) -> Self
+pub fn Motion::zero() -> Self
+pub impl Add for Motion
+pub impl Neg for Motion
+pub impl Sub for Motion
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SE3 {
+  rot : Mat3
+  trans : Vec3
+}
+pub fn SE3::act_force(Self, Force) -> Force
+pub fn SE3::act_inertia(Self, Inertia) -> Inertia
+pub fn SE3::act_inv_force(Self, Force) -> Force
+pub fn SE3::act_inv_motion(Self, Motion) -> Motion
+pub fn SE3::act_mat6(Self, Mat6) -> Mat6
+pub fn SE3::act_motion(Self, Motion) -> Motion
+pub fn SE3::act_point(Self, Vec3) -> Vec3
+pub fn SE3::identity() -> Self
+pub fn SE3::inverse(Self) -> Self
+pub fn SE3::new(Mat3, Vec3) -> Self
+pub impl Mul for SE3
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Vec3 {
+  x : Double
+  y : Double
+  z : Double
+}
+pub fn Vec3::at(Self, Int32) -> Double
+pub fn Vec3::cross(Self, Self) -> Self
+pub fn Vec3::dot(Self, Self) -> Double
+pub fn Vec3::new(Double, Double, Double) -> Self
+pub fn Vec3::norm(Self) -> Double
+pub fn Vec3::scale(Self, Double) -> Self
+pub fn Vec3::zero() -> Self
+pub impl Add for Vec3
+pub impl Neg for Vec3
+pub impl Sub for Vec3
+
+// Type aliases
+
+// Traits
