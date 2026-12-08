@@ -1,0 +1,203 @@
+"""Generate reference data for moonrbd's tests with Pinocchio.
+
+Pinocchio (https://github.com/stack-of-tasks/pinocchio) is an independent,
+widely used C++ implementation of the same algorithms. This script builds
+three models with Pinocchio's own API, draws random states, and records
+Pinocchio's results. The MoonBit tests rebuild each model from the recorded
+parameters and must reproduce every value.
+
+Usage:
+    python3 -m venv /tmp/pyref && /tmp/pyref/bin/pip install pin==4.1.0 numpy
+    /tmp/pyref/bin/python tools/gen_pinocchio.py
+
+Writes src/rbd/pinocchio_data_test.mbt.
+"""
+import math
+import os
+
+import numpy as np
+import pinocchio as pin
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CASES = 5
+
+
+def random_tree(rng):
+    """A tree with every joint type moonrbd supports, random parameters.
+
+    Joints are numbered depth-first (each new joint hangs off the last joint
+    or one of its ancestors), which Pinocchio's CRBA requires.
+    """
+    m = pin.Model()
+    chain = [0]  # the last joint and its ancestors
+    for k in range(10):
+        depth = int(rng.integers(0, len(chain)))
+        parent = chain[depth]
+        r = pin.rpy.rpyToMatrix(*rng.uniform(-math.pi, math.pi, 3))
+        placement = pin.SE3(r, rng.uniform(-0.5, 0.5, 3))
+        kind = k % 5
+        axis = rng.normal(size=3)
+        axis /= np.linalg.norm(axis)
+        if kind == 0:
+            j = pin.JointModelRevoluteUnaligned(*axis)
+        elif kind == 1:
+            j = pin.JointModelPrismaticUnaligned(*axis)
+        elif kind == 2:
+            j = pin.JointModelSpherical()
+        elif kind == 3:
+            j = [pin.JointModelRX(), pin.JointModelRY(), pin.JointModelRZ()][k % 3]
+        else:
+            j = [pin.JointModelPX(), pin.JointModelPY(), pin.JointModelPZ()][k % 3]
+        jid = m.addJoint(parent, j, placement, f"j{k}")
+        a = rng.normal(size=(3, 3))
+        inertia = pin.Inertia(
+            float(rng.uniform(0.5, 3.0)),
+            rng.uniform(-0.2, 0.2, 3),
+            a @ a.T + 0.05 * np.eye(3),
+        )
+        m.appendBodyToJoint(jid, inertia, pin.SE3.Identity())
+        chain = chain[: depth + 1] + [jid]
+    return m
+
+
+def kind_of(j):
+    s = j.shortname()
+    if s == "JointModelFreeFlyer":
+        return "F", [0.0, 0.0, 0.0]
+    if s == "JointModelSpherical":
+        return "S", [0.0, 0.0, 0.0]
+    unit = {"X": [1.0, 0.0, 0.0], "Y": [0.0, 1.0, 0.0], "Z": [0.0, 0.0, 1.0]}
+    if s in ("JointModelRX", "JointModelRY", "JointModelRZ"):
+        return "R", unit[s[-1]]
+    if s in ("JointModelPX", "JointModelPY", "JointModelPZ"):
+        return "P", unit[s[-1]]
+    if s == "JointModelRevoluteUnaligned":
+        return "R", list(j.extract().axis)
+    if s == "JointModelPrismaticUnaligned":
+        return "P", list(j.extract().axis)
+    raise ValueError(s)
+
+
+def random_q(model, rng):
+    q = np.zeros(model.nq)
+    for j in model.joints[1:]:
+        s = j.shortname()
+        i = j.idx_q
+        if s == "JointModelFreeFlyer":
+            q[i : i + 3] = rng.uniform(-1, 1, 3)
+            quat = rng.normal(size=4)
+            q[i + 3 : i + 7] = quat / np.linalg.norm(quat)
+        elif s == "JointModelSpherical":
+            quat = rng.normal(size=4)
+            q[i : i + 4] = quat / np.linalg.norm(quat)
+        elif s.startswith("JointModelP"):
+            q[i] = rng.uniform(-1, 1)
+        else:
+            q[i] = rng.uniform(-math.pi, math.pi)
+    return q
+
+
+def num(x):
+    return repr(float(x))
+
+
+def arr(xs):
+    return "[" + ", ".join(num(x) for x in xs) + "]"
+
+
+def se3(m):
+    return list(m.rotation.flatten()) + list(m.translation)
+
+
+def emit_model(name, model, rng):
+    out = [f"///|", f"/// Model '{name}': (parent, kind, axis, R, p, mass, com, I) per joint."]
+    out.append(f"let {name}_joints : Array[(Int, String, FixedArray[Double])] = [")
+    for i in range(1, model.njoints):
+        kind, axis = kind_of(model.joints[i])
+        inertia = model.inertias[i]
+        params = axis + se3(model.jointPlacements[i]) + [inertia.mass] + list(inertia.lever)
+        params += list(inertia.inertia.flatten())
+        out.append(f'  ({model.parents[i]}, "{kind}", {arr(params)}),')
+    out.append("]")
+    out.append("")
+    out.append("///|")
+    out.append(f"let {name}_cases : Array[RefCase] = [")
+    data = model.createData()
+    for _ in range(CASES):
+        q = random_q(model, rng)
+        v = rng.normal(size=model.nv)
+        a = rng.normal(size=model.nv)
+        tau = rng.normal(size=model.nv)
+        pin.forwardKinematics(model, data, q)
+        placements = []
+        for i in range(1, model.njoints):
+            placements += se3(data.oMi[i])
+        tau_rnea = pin.rnea(model, data, q, v, a).copy()
+        qdd = pin.aba(model, data, q, v, tau).copy()
+        mass = pin.crba(model, data, q).copy()
+        mass = np.triu(mass) + np.triu(mass, 1).T
+        # Cross-check Pinocchio's CRBA against its own RNEA, column by column.
+        z = np.zeros(model.nv)
+        g0 = pin.rnea(model, data, q, z, z)
+        cols = [pin.rnea(model, data, q, z, e) - g0 for e in np.eye(model.nv)]
+        assert np.allclose(mass, np.column_stack(cols), atol=1e-10), name
+        nle = pin.nonLinearEffects(model, data, q, v).copy()
+        grav = pin.computeGeneralizedGravity(model, data, q).copy()
+        ke = pin.computeKineticEnergy(model, data, q, v)
+        pe = pin.computePotentialEnergy(model, data, q)
+        com = pin.centerOfMass(model, data, q).copy()
+        fields = [
+            ("q", q), ("v", v), ("a", a), ("tau", tau),
+            ("placements", placements), ("rnea", tau_rnea), ("aba", qdd),
+            ("mass_matrix", mass.flatten()), ("nle", nle), ("gravity", grav),
+            ("com", com),
+        ]
+        body = ", ".join(f"{k}: {arr(x)}" for k, x in fields)
+        out.append(f"  {{ {body}, kinetic: {num(ke)}, potential: {num(pe)} }},")
+    out.append("]")
+    return out
+
+
+def main():
+    rng = np.random.default_rng(20261208)
+    models = [
+        ("manipulator", pin.buildSampleModelManipulator()),
+        ("humanoid", pin.buildSampleModelHumanoid()),
+        ("mixed_tree", random_tree(rng)),
+    ]
+    out = [
+        "// Generated by tools/gen_pinocchio.py with Pinocchio "
+        + pin.__version__
+        + ". Do not edit by hand.",
+        "",
+        "///|",
+        "/// One random state and Pinocchio's results for it. Placements are the",
+        "/// world placements of joints 1.. as R (row-major) then p.",
+        "struct RefCase {",
+        "  q : FixedArray[Double]",
+        "  v : FixedArray[Double]",
+        "  a : FixedArray[Double]",
+        "  tau : FixedArray[Double]",
+        "  placements : FixedArray[Double]",
+        "  rnea : FixedArray[Double]",
+        "  aba : FixedArray[Double]",
+        "  mass_matrix : FixedArray[Double]",
+        "  nle : FixedArray[Double]",
+        "  gravity : FixedArray[Double]",
+        "  com : FixedArray[Double]",
+        "  kinetic : Double",
+        "  potential : Double",
+        "}",
+        "",
+    ]
+    for name, model in models:
+        out += emit_model(name, model, rng)
+        out.append("")
+    path = os.path.join(ROOT, "src/rbd/pinocchio_data_test.mbt")
+    with open(path, "w") as f:
+        f.write("\n".join(out))
+    print("wrote", os.path.relpath(path, ROOT))
+
+
+if __name__ == "__main__":
+    main()
