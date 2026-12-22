@@ -63,5 +63,13 @@ jobs:
             exit 1
           fi
 
+      - name: Run example (every backend; it aborts on a wrong result)
+        run: |
+          for t in wasm wasm-gc js native; do
+            echo "== $t"
+            moon run --target $t src/examples/double_pendulum | tee out.txt
+            grep -q '^ok$' out.txt
+          done
+
       - name: Package
         run: moon package --list
