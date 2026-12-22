@@ -14,9 +14,13 @@ keywords = [
   "featherstone",
   "rnea",
   "aba",
+  "crba",
   "kinematics",
+  "inverse-dynamics",
+  "jacobian",
+  "urdf",
 ]
 
-description = "Rigid-body dynamics for robots in pure MoonBit: spatial algebra, kinematics, RNEA, CRBA and ABA, checked against Pinocchio"
+description = "Robot dynamics in pure MoonBit: motor torques (RNEA), simulation (ABA), mass matrix, Jacobians and exact derivatives for robots from URDF files, checked against Pinocchio on 68 published robots"
 
 source = "src"

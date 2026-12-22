@@ -2,26 +2,31 @@
 // inertias in the ABA. Row-major, linear components first.
 
 ///|
+/// A 6x6 matrix, stored row by row. Rows and columns are linear part first.
 pub(all) struct Mat6 {
   data : FixedArray[Double]
 }
 
 ///|
+/// The matrix of zeros.
 pub fn Mat6::zero() -> Mat6 {
   { data: FixedArray::make(36, 0.0), }
 }
 
 ///|
+/// Entry in row `r`, column `c`, both counted from 0.
 pub fn Mat6::at(self : Mat6, r : Int32, c : Int32) -> Double {
   self.data[6 * r + c]
 }
 
 ///|
+/// Store `x` in row `r`, column `c`.
 pub fn Mat6::set(self : Mat6, r : Int32, c : Int32, x : Double) -> Unit {
   self.data[6 * r + c] = x
 }
 
 ///|
+/// An independent copy.
 pub fn Mat6::copy(self : Mat6) -> Mat6 {
   let d = FixedArray::make(36, 0.0)
   for k in 0..<36 {
@@ -50,6 +55,7 @@ pub fn Mat6::from_inertia(i : Inertia) -> Mat6 {
 }
 
 ///|
+/// The force I v of an inertia-like matrix on a motion.
 pub fn Mat6::mul_motion(self : Mat6, v : Motion) -> Force {
   let out = FixedArray::make(6, 0.0)
   for r in 0..<6 {

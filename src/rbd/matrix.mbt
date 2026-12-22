@@ -9,21 +9,25 @@ pub(all) struct Matrix {
 }
 
 ///|
+/// The `rows` x `cols` matrix of zeros.
 pub fn Matrix::zero(rows : Int32, cols : Int32) -> Matrix {
   { rows, cols, data: FixedArray::make(rows * cols, 0.0), }
 }
 
 ///|
+/// Entry in row `r`, column `c`, both counted from 0.
 pub fn Matrix::at(self : Matrix, r : Int32, c : Int32) -> Double {
   self.data[self.cols * r + c]
 }
 
 ///|
+/// Store `x` in row `r`, column `c`.
 pub fn Matrix::set(self : Matrix, r : Int32, c : Int32, x : Double) -> Unit {
   self.data[self.cols * r + c] = x
 }
 
 ///|
+/// The transposed matrix, as a new one.
 pub fn Matrix::transpose(self : Matrix) -> Matrix {
   let out = Matrix::zero(self.cols, self.rows)
   for r in 0..<self.rows {

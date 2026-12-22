@@ -10,41 +10,49 @@ pub(all) struct Vec3 {
 }
 
 ///|
+/// The vector (x, y, z).
 pub fn Vec3::new(x : Double, y : Double, z : Double) -> Vec3 {
   { x, y, z, }
 }
 
 ///|
+/// The vector of zeros.
 pub fn Vec3::zero() -> Vec3 {
   { x: 0.0, y: 0.0, z: 0.0, }
 }
 
 ///|
+/// Sum, entry by entry.
 pub impl Add for Vec3 with fn add(a, b) {
   { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z, }
 }
 
 ///|
+/// Difference, entry by entry.
 pub impl Sub for Vec3 with fn sub(a, b) {
   { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z, }
 }
 
 ///|
+/// The opposite vector.
 pub impl Neg for Vec3 with fn neg(a) {
   { x: -a.x, y: -a.y, z: -a.z, }
 }
 
 ///|
+/// The vector times `s`.
 pub fn Vec3::scale(self : Vec3, s : Double) -> Vec3 {
   { x: self.x * s, y: self.y * s, z: self.z * s, }
 }
 
 ///|
+/// Scalar product.
 pub fn Vec3::dot(self : Vec3, b : Vec3) -> Double {
   self.x * b.x + self.y * b.y + self.z * b.z
 }
 
 ///|
+/// Vector product `self` x `b`.
 pub fn Vec3::cross(self : Vec3, b : Vec3) -> Vec3 {
   {
     x: self.y * b.z - self.z * b.y,
@@ -54,6 +62,7 @@ pub fn Vec3::cross(self : Vec3, b : Vec3) -> Vec3 {
 }
 
 ///|
+/// Length.
 pub fn Vec3::norm(self : Vec3) -> Double {
   self.dot(self).sqrt()
 }
@@ -84,6 +93,7 @@ pub(all) struct Mat3 {
 }
 
 ///|
+/// The matrix with these entries, row by row.
 pub fn Mat3::new(
   m00 : Double,
   m01 : Double,
@@ -99,11 +109,13 @@ pub fn Mat3::new(
 }
 
 ///|
+/// The identity matrix.
 pub fn Mat3::identity() -> Mat3 {
   Mat3::new(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
 }
 
 ///|
+/// The matrix of zeros.
 pub fn Mat3::zero() -> Mat3 {
   Mat3::new(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 }
@@ -151,6 +163,7 @@ pub fn Mat3::skew(v : Vec3) -> Mat3 {
 }
 
 ///|
+/// Matrix times vector.
 pub fn Mat3::mul_vec(self : Mat3, v : Vec3) -> Vec3 {
   {
     x: self.m00 * v.x + self.m01 * v.y + self.m02 * v.z,
@@ -170,6 +183,7 @@ pub fn Mat3::tmul_vec(self : Mat3, v : Vec3) -> Vec3 {
 }
 
 ///|
+/// Matrix product.
 pub impl Mul for Mat3 with fn mul(a, b) {
   {
     m00: a.m00 * b.m00 + a.m01 * b.m10 + a.m02 * b.m20,
@@ -185,6 +199,7 @@ pub impl Mul for Mat3 with fn mul(a, b) {
 }
 
 ///|
+/// Sum, entry by entry.
 pub impl Add for Mat3 with fn add(a, b) {
   {
     m00: a.m00 + b.m00,
@@ -200,11 +215,13 @@ pub impl Add for Mat3 with fn add(a, b) {
 }
 
 ///|
+/// Difference, entry by entry.
 pub impl Sub for Mat3 with fn sub(a, b) {
   a + b.scale(-1.0)
 }
 
 ///|
+/// The matrix times `s`.
 pub fn Mat3::scale(self : Mat3, s : Double) -> Mat3 {
   {
     m00: self.m00 * s,
@@ -220,6 +237,7 @@ pub fn Mat3::scale(self : Mat3, s : Double) -> Mat3 {
 }
 
 ///|
+/// The transposed matrix; for a rotation, its inverse.
 pub fn Mat3::transpose(self : Mat3) -> Mat3 {
   Mat3::new(
     self.m00,

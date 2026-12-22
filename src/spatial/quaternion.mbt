@@ -13,6 +13,7 @@ pub(all) struct Quaternion {
 }
 
 ///|
+/// The quaternion with these components, the scalar part `w` last.
 pub fn Quaternion::new(
   x : Double,
   y : Double,
@@ -23,6 +24,7 @@ pub fn Quaternion::new(
 }
 
 ///|
+/// No rotation: (0, 0, 0, 1).
 pub fn Quaternion::identity() -> Quaternion {
   { x: 0.0, y: 0.0, z: 0.0, w: 1.0, }
 }
@@ -56,6 +58,7 @@ pub fn Quaternion::normalize(self : Quaternion) -> Quaternion {
 }
 
 ///|
+/// The rotation matrix of a unit quaternion.
 pub fn Quaternion::to_mat3(self : Quaternion) -> Mat3 {
   Mat3::from_quaternion(self.x, self.y, self.z, self.w)
 }

@@ -13,6 +13,7 @@ pub(all) suberror UrdfError {
 }
 
 ///|
+/// The message, for people.
 pub impl Show for UrdfError with fn output(self, logger) {
   match self {
     XmlError(m) => logger.write_string("URDF is not well-formed XML: \{m}")

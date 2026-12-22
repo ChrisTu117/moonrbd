@@ -14,11 +14,13 @@ pub(all) struct SE3 {
 }
 
 ///|
+/// The transform x -> rot x + trans, from child to parent coordinates.
 pub fn SE3::new(rot : Mat3, trans : Vec3) -> SE3 {
   { rot, trans, }
 }
 
 ///|
+/// The transform that changes nothing.
 pub fn SE3::identity() -> SE3 {
   { rot: Mat3::identity(), trans: Vec3::zero(), }
 }
@@ -30,12 +32,14 @@ pub impl Mul for SE3 with fn mul(a, b) {
 }
 
 ///|
+/// The transform from parent to child coordinates.
 pub fn SE3::inverse(self : SE3) -> SE3 {
   let rt = self.rot.transpose()
   { rot: rt, trans: -rt.mul_vec(self.trans), }
 }
 
 ///|
+/// Parent coordinates of a point given in child coordinates.
 pub fn SE3::act_point(self : SE3, x : Vec3) -> Vec3 {
   self.rot.mul_vec(x) + self.trans
 }
@@ -50,31 +54,37 @@ pub(all) struct Motion {
 }
 
 ///|
+/// A spatial velocity or acceleration: linear part, then angular part.
 pub fn Motion::new(lin : Vec3, ang : Vec3) -> Motion {
   { lin, ang, }
 }
 
 ///|
+/// No motion.
 pub fn Motion::zero() -> Motion {
   { lin: Vec3::zero(), ang: Vec3::zero(), }
 }
 
 ///|
+/// Sum of two motions given in the same frame.
 pub impl Add for Motion with fn add(a, b) {
   { lin: a.lin + b.lin, ang: a.ang + b.ang, }
 }
 
 ///|
+/// Difference of two motions given in the same frame.
 pub impl Sub for Motion with fn sub(a, b) {
   { lin: a.lin - b.lin, ang: a.ang - b.ang, }
 }
 
 ///|
+/// The opposite motion.
 pub impl Neg for Motion with fn neg(a) {
   { lin: -a.lin, ang: -a.ang, }
 }
 
 ///|
+/// The motion times `s`.
 pub fn Motion::scale(self : Motion, s : Double) -> Motion {
   { lin: self.lin.scale(s), ang: self.ang.scale(s), }
 }
@@ -123,31 +133,37 @@ pub(all) struct Force {
 }
 
 ///|
+/// A spatial force: linear force, then moment about the frame's origin.
 pub fn Force::new(lin : Vec3, ang : Vec3) -> Force {
   { lin, ang, }
 }
 
 ///|
+/// No force.
 pub fn Force::zero() -> Force {
   { lin: Vec3::zero(), ang: Vec3::zero(), }
 }
 
 ///|
+/// Sum of two forces given in the same frame.
 pub impl Add for Force with fn add(a, b) {
   { lin: a.lin + b.lin, ang: a.ang + b.ang, }
 }
 
 ///|
+/// Difference of two forces given in the same frame.
 pub impl Sub for Force with fn sub(a, b) {
   { lin: a.lin - b.lin, ang: a.ang - b.ang, }
 }
 
 ///|
+/// The opposite force.
 pub impl Neg for Force with fn neg(a) {
   { lin: -a.lin, ang: -a.ang, }
 }
 
 ///|
+/// The force times `s`.
 pub fn Force::scale(self : Force, s : Double) -> Force {
   { lin: self.lin.scale(s), ang: self.ang.scale(s), }
 }
@@ -205,11 +221,14 @@ pub(all) struct Inertia {
 }
 
 ///|
+/// A rigid body: its mass, its centre of mass in the joint frame, and its
+/// rotational inertia about the centre of mass, in the axes of that frame.
 pub fn Inertia::new(mass : Double, com : Vec3, rot_inertia : Mat3) -> Inertia {
   { mass, com, rot_inertia, }
 }
 
 ///|
+/// A body without mass.
 pub fn Inertia::zero() -> Inertia {
   { mass: 0.0, com: Vec3::zero(), rot_inertia: Mat3::zero(), }
 }
