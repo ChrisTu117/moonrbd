@@ -46,7 +46,8 @@ pub fn integrate(
   v : FixedArray[Double],
   dt~ : Double = 1.0,
 ) -> FixedArray[Double] {
-  check_sizes(model, q, Some(v), "integrate")
+  check_configuration(model, q, "integrate")
+  check_vector(model, v, "v", "integrate")
   let out = q.copy()
   for i in 1..<model.njoints() {
     let iq = model.idx_q[i]
@@ -83,8 +84,8 @@ pub fn difference(
   from : FixedArray[Double],
   to : FixedArray[Double],
 ) -> FixedArray[Double] {
-  check_sizes(model, from, None, "difference")
-  check_sizes(model, to, None, "difference")
+  check_configuration(model, from, "difference")
+  check_configuration(model, to, "difference")
   let out = FixedArray::make(model.nv, 0.0)
   for i in 1..<model.njoints() {
     let iq = model.idx_q[i]

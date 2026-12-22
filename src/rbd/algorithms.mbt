@@ -11,23 +11,48 @@ pub(all) struct Kinematics {
 }
 
 ///|
-fn check_sizes(
+/// Abort if `q` is not a configuration of the model: wrong length, or a
+/// quaternion that is not normalised, most often because it was left at
+/// zero. The tolerance is far above the rounding errors of a simulation.
+fn check_configuration(
   model : Model,
   q : FixedArray[Double],
-  v : FixedArray[Double]?,
   what : String,
 ) -> Unit {
   if q.length() != model.nq {
     abort("\{what}: q has \{q.length()} entries, model has nq = \{model.nq}")
   }
-  match v {
-    Some(v) =>
-      if v.length() != model.nv {
-        abort(
-          "\{what}: vector has \{v.length()} entries, model has nv = \{model.nv}",
-        )
-      }
-    None => ()
+  for i in 1..<model.njoints() {
+    let at = match model.kinds[i] {
+      Revolute(_) | Prismatic(_) => continue
+      Spherical => model.idx_q[i]
+      FreeFlyer => model.idx_q[i] + 3
+    }
+    let mut n2 = 0.0
+    for k in at..<(at + 4) {
+      n2 = n2 + q[k] * q[k]
+    }
+    if !((n2 - 1.0).abs() <= 1.0e-3) {
+      abort(
+        "\{what}: the quaternion of joint \"\{model.names[i]}\", q[\{at}] to q[\{at + 3}], has length \{n2.sqrt()} instead of 1; start from model.neutral() and step with integrate",
+      )
+    }
+  }
+}
+
+///|
+/// Abort if `x`, called `name` in the message, does not have one entry per
+/// degree of freedom.
+fn check_vector(
+  model : Model,
+  x : FixedArray[Double],
+  name : String,
+  what : String,
+) -> Unit {
+  if x.length() != model.nv {
+    abort(
+      "\{what}: \{name} has \{x.length()} entries, model has nv = \{model.nv}",
+    )
   }
 }
 
@@ -35,7 +60,7 @@ fn check_sizes(
 /// Forward kinematics: the placement of every joint frame for
 /// configuration `q`.
 pub fn forward_kinematics(model : Model, q : FixedArray[Double]) -> Kinematics {
-  check_sizes(model, q, None, "forward_kinematics")
+  check_configuration(model, q, "forward_kinematics")
   let n = model.njoints()
   let to_parent = Array::make(n, @spatial.SE3::identity())
   let to_world = Array::make(n, @spatial.SE3::identity())
@@ -99,8 +124,9 @@ pub fn rnea(
   v : FixedArray[Double],
   a : FixedArray[Double],
 ) -> FixedArray[Double] {
-  check_sizes(model, q, Some(v), "rnea")
-  check_sizes(model, q, Some(a), "rnea")
+  check_configuration(model, q, "rnea")
+  check_vector(model, v, "v", "rnea")
+  check_vector(model, a, "a", "rnea")
   let n = model.njoints()
   let kin = forward_kinematics(model, q)
   let sub = subspaces(model)
@@ -159,7 +185,7 @@ pub fn nonlinear_effects(
 /// Joint-space mass matrix M(q) by the composite rigid body algorithm
 /// (CRBA). The full symmetric matrix is returned.
 pub fn crba(model : Model, q : FixedArray[Double]) -> Matrix {
-  check_sizes(model, q, None, "crba")
+  check_configuration(model, q, "crba")
   let n = model.njoints()
   let kin = forward_kinematics(model, q)
   let sub = subspaces(model)
@@ -215,8 +241,9 @@ pub fn aba(
   v : FixedArray[Double],
   tau : FixedArray[Double],
 ) -> FixedArray[Double] {
-  check_sizes(model, q, Some(v), "aba")
-  check_sizes(model, q, Some(tau), "aba")
+  check_configuration(model, q, "aba")
+  check_vector(model, v, "v", "aba")
+  check_vector(model, tau, "tau", "aba")
   let n = model.njoints()
   let kin = forward_kinematics(model, q)
   let sub = subspaces(model)
@@ -311,7 +338,8 @@ pub fn kinetic_energy(
   q : FixedArray[Double],
   v : FixedArray[Double],
 ) -> Double {
-  check_sizes(model, q, Some(v), "kinetic_energy")
+  check_configuration(model, q, "kinetic_energy")
+  check_vector(model, v, "v", "kinetic_energy")
   let kin = forward_kinematics(model, q)
   let vel = velocities(model, kin, subspaces(model), v)
   let mut e = 0.0

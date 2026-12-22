@@ -50,8 +50,9 @@ pub fn rnea_derivatives(
   v : FixedArray[Double],
   a : FixedArray[Double],
 ) -> RneaDerivatives {
-  check_sizes(model, q, Some(v), "rnea_derivatives")
-  check_sizes(model, q, Some(a), "rnea_derivatives")
+  check_configuration(model, q, "rnea_derivatives")
+  check_vector(model, v, "v", "rnea_derivatives")
+  check_vector(model, a, "a", "rnea_derivatives")
   let n = model.njoints()
   let nv = model.nv
   let kin = forward_kinematics(model, q)

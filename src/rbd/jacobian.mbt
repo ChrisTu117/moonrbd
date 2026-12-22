@@ -72,7 +72,7 @@ pub fn joint_jacobian(
   joint : Int32,
   reference~ : ReferenceFrame = Local,
 ) -> Matrix {
-  check_sizes(model, q, None, "joint_jacobian")
+  check_configuration(model, q, "joint_jacobian")
   if joint < 0 || joint >= model.njoints() {
     abort("joint_jacobian: no joint \{joint}")
   }
@@ -93,7 +93,7 @@ pub fn frame_jacobian(
   frame : Int32,
   reference~ : ReferenceFrame = Local,
 ) -> Matrix {
-  check_sizes(model, q, None, "frame_jacobian")
+  check_configuration(model, q, "frame_jacobian")
   let f = model.frames[frame]
   attached_jacobian(
     model,
@@ -108,7 +108,7 @@ pub fn frame_jacobian(
 /// 3 x nv Jacobian of the whole model's centre of mass, in the world frame:
 /// `J v` is the velocity of the centre of mass.
 pub fn com_jacobian(model : Model, q : FixedArray[Double]) -> Matrix {
-  check_sizes(model, q, None, "com_jacobian")
+  check_configuration(model, q, "com_jacobian")
   let kin = forward_kinematics(model, q)
   let jac = Matrix::zero(3, model.nv)
   let total = model.total_mass()

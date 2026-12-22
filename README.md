@@ -215,6 +215,14 @@ joints use unit quaternions (x, y, z, w) in q, and body-frame velocities
 in v, so nq and nv differ: step q with `integrate`, which also keeps the
 quaternions normalised, not by adding v.
 
+## Errors
+
+`load_urdf` raises a `UrdfError` that says what is wrong with the file.
+Wrong arguments, such as a q of the wrong length or a quaternion that is
+not normalised, stop the program: they are mistakes in the calling code.
+The js and native backends print the reason; the wasm backends only show
+the source line, where the reason can be read.
+
 ## Limits of this version
 
 - No contacts or constraints: forces on the robot enter through the joint

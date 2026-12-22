@@ -33,6 +33,8 @@ Other errors found on the way:
 
 - An axis that did not have unit length gave wrong forces without a
   warning. `add_joint` now scales it.
+- A quaternion left at zero in q was taken for "no rotation". Every
+  function now stops with a message that names the joint.
 - The first random test tree did not number its joints depth-first, and
   there moonrbd's mass matrix disagreed with Pinocchio's. The error was
   Pinocchio's: with such a numbering its `crba` (4.1.0) contradicts its own
