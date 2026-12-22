@@ -1,6 +1,7 @@
 // Exact partial derivatives of inverse and forward dynamics, by
 // differentiating each pass of the RNEA in forward mode: one tangent pass
-// per degree of freedom, O(nv n) in total.
+// per degree of freedom, over the joints it moves and the ones that carry
+// them.
 //
 // Configuration derivatives are taken in the tangent space, as in
 // Pinocchio: moving joint j by dq along its k-th degree of freedom changes
@@ -90,15 +91,22 @@ pub fn rnea_derivatives(
   let dv = Array::make(n, @spatial.Motion::zero())
   let da = Array::make(n, @spatial.Motion::zero())
   let df = Array::make(n, @spatial.Force::zero())
+  // Joints that the current direction affects. Motion changes only in the
+  // subtree of joint j, forces also in the joints between it and the world.
+  let active = Array::make(n, false)
   // One tangent pass for direction `k`; `wrt_q` selects q or v.
   let tangent = fn(k : Int32, wrt_q : Bool, out : Matrix) {
     let (j, col) = dof_owner(model, k)
     let xi = sub[j][col]
     for i in 1..<n {
       let p = model.parents[i]
+      active[i] = i == j || (i > j && active[p])
+      if !active[i] {
+        continue
+      }
       let x = kin.to_parent[i]
-      let mut dvi = x.act_inv_motion(dv[p])
-      let mut dai = x.act_inv_motion(da[p])
+      let mut dvi = @spatial.Motion::zero()
+      let mut dai = @spatial.Motion::zero()
       let mut dvj = @spatial.Motion::zero()
       if i == j {
         if wrt_q {
@@ -109,6 +117,9 @@ pub fn rnea_derivatives(
           dvj = xi
           dvi = dvi + xi
         }
+      } else {
+        dvi = x.act_inv_motion(dv[p])
+        dai = x.act_inv_motion(da[p])
       }
       dai = dai + dvi.cross(vj[i]) + vel[i].cross(dvj)
       dv[i] = dvi
@@ -120,6 +131,9 @@ pub fn rnea_derivatives(
     }
     for ii in 1..<n {
       let i = n - ii
+      if !active[i] {
+        continue
+      }
       let iv = model.idx_v[i]
       for c, s in sub[i] {
         out.set(iv + c, k, s.dot(df[i]))
@@ -130,6 +144,10 @@ pub fn rnea_derivatives(
         if wrt_q && i == j {
           // d/ddq X exp(S dq)* F = X (S x* F).
           carried = carried + xi.cross_force(force[i])
+        }
+        if !active[p] {
+          active[p] = true
+          df[p] = @spatial.Force::zero()
         }
         df[p] = df[p] + kin.to_parent[i].act_force(carried)
       }
@@ -154,7 +172,7 @@ pub fn aba_derivatives(
   let qdd = aba(model, q, v, tau)
   let d = rnea_derivatives(model, q, v, qdd)
   let nv = model.nv
-  let m = d.dtau_da
+  let l = d.dtau_da.cholesky()
   let dqdd_dq = Matrix::zero(nv, nv)
   let dqdd_dv = Matrix::zero(nv, nv)
   let dqdd_dtau = Matrix::zero(nv, nv)
@@ -167,9 +185,9 @@ pub fn aba_derivatives(
       bv[r] = -d.dtau_dv.at(r, c)
     }
     e[c] = 1.0
-    let xq = m.cholesky_solve(bq)
-    let xv = m.cholesky_solve(bv)
-    let xe = m.cholesky_solve(e)
+    let xq = solve_factored(l, bq)
+    let xv = solve_factored(l, bv)
+    let xe = solve_factored(l, e)
     for r in 0..<nv {
       dqdd_dq.set(r, c, xq[r])
       dqdd_dv.set(r, c, xv[r])

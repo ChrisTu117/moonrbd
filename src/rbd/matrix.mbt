@@ -73,12 +73,9 @@ pub fn Matrix::mul_vec(
 }
 
 ///|
-/// Solve A x = b for symmetric positive definite A by Cholesky
-/// factorisation. Aborts if A is not positive definite.
-pub fn Matrix::cholesky_solve(
-  self : Matrix,
-  b : FixedArray[Double],
-) -> FixedArray[Double] {
+/// Lower triangular L with A = L L^T, row-major, for symmetric positive
+/// definite A. Aborts if A is not positive definite.
+fn Matrix::cholesky(self : Matrix) -> FixedArray[Double] {
   let n = self.rows
   let l = FixedArray::make(n * n, 0.0)
   for j in 0..<n {
@@ -99,6 +96,16 @@ pub fn Matrix::cholesky_solve(
       l[n * i + j] = s / ljj
     }
   }
+  l
+}
+
+///|
+/// Solve L L^T x = b for the factor from `Matrix::cholesky`.
+fn solve_factored(
+  l : FixedArray[Double],
+  b : FixedArray[Double],
+) -> FixedArray[Double] {
+  let n = b.length()
   // L y = b, then L^T x = y.
   let y = FixedArray::make(n, 0.0)
   for i in 0..<n {
@@ -118,6 +125,22 @@ pub fn Matrix::cholesky_solve(
     x[i] = s / l[n * i + i]
   }
   x
+}
+
+///|
+/// Solve A x = b for symmetric positive definite A by Cholesky
+/// factorisation. Aborts if A is not positive definite or the sizes do not
+/// fit.
+pub fn Matrix::cholesky_solve(
+  self : Matrix,
+  b : FixedArray[Double],
+) -> FixedArray[Double] {
+  if self.cols != self.rows || b.length() != self.rows {
+    abort(
+      "cholesky_solve: \{self.rows}x\{self.cols} matrix, vector of \{b.length()}",
+    )
+  }
+  solve_factored(self.cholesky(), b)
 }
 
 ///|

@@ -3,5 +3,6 @@ import {
 }
 
 import {
+  "moonbitlang/core/bench",
   "moonbitlang/core/math",
 } for "test"
