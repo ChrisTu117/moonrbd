@@ -60,12 +60,23 @@ fn close_all(
 }
 
 ///|
+fn se3_of(p : FixedArray[Double]) -> @spatial.SE3 {
+  @spatial.SE3::new(
+    @spatial.Mat3::new(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8]),
+    @spatial.Vec3::new(p[9], p[10], p[11]),
+  )
+}
+
+///|
 fn check_model(
   name : String,
   joints : Array[(Int32, String, FixedArray[Double])],
+  frame : (Int32, FixedArray[Double]),
   cases : Array[RefCase],
 ) -> Unit raise {
   let model = build(joints)
+  let tool = model.add_frame("tool", frame.0, se3_of(frame.1))
+  let last = model.njoints() - 1
   for c, rc in cases {
     let tag = "\{name} case \{c}"
     let kin = @rbd.forward_kinematics(model, rc.q)
@@ -94,20 +105,52 @@ fn check_model(
     for r in 0..<3 {
       close("\{tag} com", com.at(r), rc.com[r])
     }
+    let jac = fn(reference) {
+      @rbd.joint_jacobian(model, rc.q, last, reference~).data
+    }
+    close_all("\{tag} J local", jac(Local), rc.jac_local)
+    close_all("\{tag} J world", jac(World), rc.jac_world)
+    close_all(
+      "\{tag} J local-world-aligned",
+      jac(LocalWorldAligned),
+      rc.jac_lwa,
+    )
+    let f = @rbd.frame_placement(model, rc.q, tool)
+    for r in 0..<3 {
+      for s in 0..<3 {
+        close("\{tag} oMf.R", f.rot.at(r, s), rc.frame_placement[3 * r + s])
+      }
+      close("\{tag} oMf.p", f.trans.at(r), rc.frame_placement[9 + r])
+    }
+    close_all(
+      "\{tag} frame J local",
+      @rbd.frame_jacobian(model, rc.q, tool, reference=Local).data,
+      rc.frame_jac_local,
+    )
+    close_all(
+      "\{tag} frame J local-world-aligned",
+      @rbd.frame_jacobian(model, rc.q, tool, reference=LocalWorldAligned).data,
+      rc.frame_jac_lwa,
+    )
+    close_all("\{tag} com J", @rbd.com_jacobian(model, rc.q).data, rc.com_jac)
   }
 }
 
 ///|
 test "manipulator matches Pinocchio" {
-  check_model("manipulator", manipulator_joints, manipulator_cases)
+  check_model(
+    "manipulator", manipulator_joints, manipulator_frame, manipulator_cases,
+  )
 }
 
 ///|
 test "humanoid (free-flyer base) matches Pinocchio" {
-  check_model("humanoid", humanoid_joints, humanoid_cases)
+  check_model("humanoid", humanoid_joints, humanoid_frame, humanoid_cases)
 }
 
 ///|
 test "random tree with every joint type matches Pinocchio" {
-  check_model("mixed_tree", mixed_tree_joints, mixed_tree_cases)
+  check_model(
+    "mixed_tree", mixed_tree_joints, mixed_tree_frame, mixed_tree_cases,
+  )
 }

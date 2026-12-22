@@ -11,11 +11,19 @@ pub fn aba(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) ->
 
 pub fn center_of_mass(Model, FixedArray[Double]) -> @spatial.Vec3
 
+pub fn com_jacobian(Model, FixedArray[Double]) -> Matrix
+
 pub fn crba(Model, FixedArray[Double]) -> Matrix
 
 pub fn forward_kinematics(Model, FixedArray[Double]) -> Kinematics
 
+pub fn frame_jacobian(Model, FixedArray[Double], Int32, reference? : ReferenceFrame) -> Matrix
+
+pub fn frame_placement(Model, FixedArray[Double], Int32) -> @spatial.SE3
+
 pub fn gravity_torques(Model, FixedArray[Double]) -> FixedArray[Double]
+
+pub fn joint_jacobian(Model, FixedArray[Double], Int32, reference? : ReferenceFrame) -> Matrix
 
 pub fn kinetic_energy(Model, FixedArray[Double], FixedArray[Double]) -> Double
 
@@ -28,6 +36,12 @@ pub fn rnea(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) -
 // Errors
 
 // Types and methods
+pub(all) struct Frame {
+  name : String
+  joint : Int32
+  placement : @spatial.SE3
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum JointKind {
   Revolute(@spatial.Vec3)
@@ -67,14 +81,24 @@ pub(all) struct Model {
   mut nq : Int32
   mut nv : Int32
   mut gravity : @spatial.Motion
+  frames : Array[Frame]
 }
+pub fn Model::add_frame(Self, String, Int32, @spatial.SE3) -> Int32
 pub fn Model::add_joint(Self, Int32, JointKind, @spatial.SE3, String) -> Int32
 pub fn Model::append_body(Self, Int32, @spatial.Inertia, placement? : @spatial.SE3) -> Unit
+pub fn Model::frame_id(Self, String) -> Int32?
 pub fn Model::joint_id(Self, String) -> Int32?
 pub fn Model::neutral(Self) -> FixedArray[Double]
 pub fn Model::new() -> Self
 pub fn Model::njoints(Self) -> Int32
 pub fn Model::total_mass(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ReferenceFrame {
+  Local
+  World
+  LocalWorldAligned
+}
 
 // Type aliases
 

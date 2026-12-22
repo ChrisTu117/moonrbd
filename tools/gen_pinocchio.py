@@ -109,7 +109,17 @@ def se3(m):
     return list(m.rotation.flatten()) + list(m.translation)
 
 
+def add_tool_frame(model, rng):
+    """An operational frame at a random placement on a middle joint."""
+    joint = model.njoints // 2
+    r = pin.rpy.rpyToMatrix(*rng.uniform(-math.pi, math.pi, 3))
+    placement = pin.SE3(r, rng.uniform(-0.3, 0.3, 3))
+    frame = pin.Frame("tool", joint, model.joints[joint].id, placement, pin.FrameType.OP_FRAME)
+    return model.addFrame(frame), joint, placement
+
+
 def emit_model(name, model, rng):
+    fid, fjoint, fplace = add_tool_frame(model, rng)
     out = [f"///|", f"/// Model '{name}': (parent, kind, axis, R, p, mass, com, I) per joint."]
     out.append(f"let {name}_joints : Array[(Int, String, FixedArray[Double])] = [")
     for i in range(1, model.njoints):
@@ -119,6 +129,10 @@ def emit_model(name, model, rng):
         params += list(inertia.inertia.flatten())
         out.append(f'  ({model.parents[i]}, "{kind}", {arr(params)}),')
     out.append("]")
+    out.append("")
+    out.append("///|")
+    out.append(f"/// Operational frame of '{name}': (joint, R, p).")
+    out.append(f"let {name}_frame : (Int, FixedArray[Double]) = ({fjoint}, {arr(se3(fplace))})")
     out.append("")
     out.append("///|")
     out.append(f"let {name}_cases : Array[RefCase] = [")
@@ -146,11 +160,25 @@ def emit_model(name, model, rng):
         ke = pin.computeKineticEnergy(model, data, q, v)
         pe = pin.computePotentialEnergy(model, data, q)
         com = pin.centerOfMass(model, data, q).copy()
+        last = model.njoints - 1
+        pin.computeJointJacobians(model, data, q)
+        rf = pin.ReferenceFrame
+        jac = {k: pin.getJointJacobian(model, data, last, f).copy()
+               for k, f in (("local", rf.LOCAL), ("world", rf.WORLD), ("lwa", rf.LOCAL_WORLD_ALIGNED))}
+        pin.framesForwardKinematics(model, data, q)
+        fplacement = se3(data.oMf[fid])
+        fjac_local = pin.computeFrameJacobian(model, data, q, fid, rf.LOCAL).copy()
+        fjac_lwa = pin.computeFrameJacobian(model, data, q, fid, rf.LOCAL_WORLD_ALIGNED).copy()
+        com_jac = pin.jacobianCenterOfMass(model, data, q).copy()
         fields = [
             ("q", q), ("v", v), ("a", a), ("tau", tau),
             ("placements", placements), ("rnea", tau_rnea), ("aba", qdd),
             ("mass_matrix", mass.flatten()), ("nle", nle), ("gravity", grav),
             ("com", com),
+            ("jac_local", jac["local"].flatten()), ("jac_world", jac["world"].flatten()),
+            ("jac_lwa", jac["lwa"].flatten()), ("frame_placement", fplacement),
+            ("frame_jac_local", fjac_local.flatten()), ("frame_jac_lwa", fjac_lwa.flatten()),
+            ("com_jac", com_jac.flatten()),
         ]
         body = ", ".join(f"{k}: {arr(x)}" for k, x in fields)
         out.append(f"  {{ {body}, kinetic: {num(ke)}, potential: {num(pe)} }},")
@@ -185,6 +213,15 @@ def main():
         "  nle : FixedArray[Double]",
         "  gravity : FixedArray[Double]",
         "  com : FixedArray[Double]",
+        "  /// 6 x nv Jacobians of the last joint, row-major.",
+        "  jac_local : FixedArray[Double]",
+        "  jac_world : FixedArray[Double]",
+        "  jac_lwa : FixedArray[Double]",
+        "  frame_placement : FixedArray[Double]",
+        "  frame_jac_local : FixedArray[Double]",
+        "  frame_jac_lwa : FixedArray[Double]",
+        "  /// 3 x nv",
+        "  com_jac : FixedArray[Double]",
         "  kinetic : Double",
         "  potential : Double",
         "}",

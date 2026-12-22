@@ -222,3 +222,38 @@ test "energy is conserved when a revolute arm swings freely" {
   }
   near("total energy after 1 s", energy(q, v), e0, 1.0e-9)
 }
+
+///|
+test "frame Jacobian matches a central finite difference of its position" {
+  let m = build(manipulator_joints)
+  let tool = m.add_frame(
+    "tip",
+    m.njoints() - 1,
+    @spatial.SE3::new(
+      @spatial.Mat3::from_rpy(0.2, 0.1, -0.3),
+      @spatial.Vec3::new(0.05, 0.0, 0.1),
+    ),
+  )
+  let n = m.nv
+  let q = FixedArray::make(n, 0.0)
+  let v = FixedArray::make(n, 0.0)
+  for k in 0..<n {
+    q[k] = 0.3 * k.to_double() - 0.5
+    v[k] = @math.cos(1.3 * k.to_double())
+  }
+  let h = 1.0e-6
+  let moved = fn(s : Double) {
+    let qs = FixedArray::make(n, 0.0)
+    for k in 0..<n {
+      qs[k] = q[k] + s * v[k]
+    }
+    @rbd.frame_placement(m, qs, tool).trans
+  }
+  let fd = (moved(h) - moved(-h)).scale(0.5 / h)
+  let jv = @rbd.frame_jacobian(m, q, tool, reference=LocalWorldAligned).mul_vec(
+    v,
+  )
+  for r in 0..<3 {
+    near("d/dt p[\{r}]", jv[r], fd.at(r), 1.0e-7)
+  }
+}

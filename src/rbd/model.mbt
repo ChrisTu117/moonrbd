@@ -124,6 +124,17 @@ pub(all) struct Model {
   /// Gravity as a spatial acceleration in the world frame. Default
   /// (0, 0, -9.81) m/s^2, the same as Pinocchio.
   mut gravity : @spatial.Motion
+  /// Operational frames (tool tips, sensors, feet) fixed to joints.
+  frames : Array[Frame]
+}
+
+///|
+/// A frame rigidly attached to joint `joint`, at `placement` in the joint
+/// frame.
+pub(all) struct Frame {
+  name : String
+  joint : Int32
+  placement : @spatial.SE3
 }
 
 ///|
@@ -143,6 +154,7 @@ pub fn Model::new() -> Model {
       @spatial.Vec3::new(0.0, 0.0, -9.81),
       @spatial.Vec3::zero(),
     ),
+    frames: [],
   }
 }
 
@@ -224,4 +236,31 @@ pub fn Model::total_mass(self : Model) -> Double {
     m = m + i.mass
   }
   m
+}
+
+///|
+/// Add an operational frame fixed to `joint` at `placement` in the joint
+/// frame. Returns its index.
+pub fn Model::add_frame(
+  self : Model,
+  name : String,
+  joint : Int32,
+  placement : @spatial.SE3,
+) -> Int32 {
+  if joint < 0 || joint >= self.njoints() {
+    abort("add_frame: no joint \{joint}")
+  }
+  self.frames.push({ name, joint, placement, })
+  self.frames.length() - 1
+}
+
+///|
+/// Index of the frame called `name`, if any.
+pub fn Model::frame_id(self : Model, name : String) -> Int32? {
+  for i, f in self.frames {
+    if f.name == name {
+      return Some(i)
+    }
+  }
+  None
 }
