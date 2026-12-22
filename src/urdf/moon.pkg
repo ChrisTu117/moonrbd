@@ -3,3 +3,7 @@ import {
   "ChrisTu117/moonrbd/spatial",
   "moonbitlang/core/string",
 }
+
+import {
+  "moonbitlang/core/math",
+} for "test"
