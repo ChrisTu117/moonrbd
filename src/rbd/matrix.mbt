@@ -24,10 +24,43 @@ pub fn Matrix::set(self : Matrix, r : Int32, c : Int32, x : Double) -> Unit {
 }
 
 ///|
+pub fn Matrix::transpose(self : Matrix) -> Matrix {
+  let out = Matrix::zero(self.cols, self.rows)
+  for r in 0..<self.rows {
+    for c in 0..<self.cols {
+      out.set(c, r, self.at(r, c))
+    }
+  }
+  out
+}
+
+///|
+/// Matrix product. Aborts if the sizes do not fit.
+pub impl Mul for Matrix with fn mul(a, b) {
+  if a.cols != b.rows {
+    abort("Matrix: cannot multiply \{a.rows}x\{a.cols} by \{b.rows}x\{b.cols}")
+  }
+  let out = Matrix::zero(a.rows, b.cols)
+  for r in 0..<a.rows {
+    for k in 0..<a.cols {
+      let x = a.at(r, k)
+      for c in 0..<b.cols {
+        out.set(r, c, out.at(r, c) + x * b.at(k, c))
+      }
+    }
+  }
+  out
+}
+
+///|
+/// Matrix times vector. Aborts if the sizes do not fit.
 pub fn Matrix::mul_vec(
   self : Matrix,
   x : FixedArray[Double],
 ) -> FixedArray[Double] {
+  if x.length() != self.cols {
+    abort("Matrix: cannot multiply \{self.rows}x\{self.cols} by \{x.length()}")
+  }
   let y = FixedArray::make(self.rows, 0.0)
   for r in 0..<self.rows {
     let mut s = 0.0

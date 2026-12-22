@@ -17,6 +17,8 @@ pub fn com_jacobian(Model, FixedArray[Double]) -> Matrix
 
 pub fn crba(Model, FixedArray[Double]) -> Matrix
 
+pub fn difference(Model, FixedArray[Double], FixedArray[Double]) -> FixedArray[Double]
+
 pub fn forward_kinematics(Model, FixedArray[Double]) -> Kinematics
 
 pub fn frame_jacobian(Model, FixedArray[Double], Int32, reference? : ReferenceFrame) -> Matrix
@@ -24,6 +26,8 @@ pub fn frame_jacobian(Model, FixedArray[Double], Int32, reference? : ReferenceFr
 pub fn frame_placement(Model, FixedArray[Double], Int32) -> @spatial.SE3
 
 pub fn gravity_torques(Model, FixedArray[Double]) -> FixedArray[Double]
+
+pub fn integrate(Model, FixedArray[Double], FixedArray[Double], dt? : Double) -> FixedArray[Double]
 
 pub fn joint_jacobian(Model, FixedArray[Double], Int32, reference? : ReferenceFrame) -> Matrix
 
@@ -78,7 +82,9 @@ pub fn Matrix::at(Self, Int32, Int32) -> Double
 pub fn Matrix::cholesky_solve(Self, FixedArray[Double]) -> FixedArray[Double]
 pub fn Matrix::mul_vec(Self, FixedArray[Double]) -> FixedArray[Double]
 pub fn Matrix::set(Self, Int32, Int32, Double) -> Unit
+pub fn Matrix::transpose(Self) -> Self
 pub fn Matrix::zero(Int32, Int32) -> Self
+pub impl Mul for Matrix
 
 pub(all) struct Model {
   names : Array[String]

@@ -26,6 +26,8 @@ is tested against Pinocchio's own results.
 | `kinetic_energy`, `potential_energy`, `center_of_mass` | Energies, centre of mass | |
 | `rnea_derivatives(model, q, v, a)` | ∂τ/∂q, ∂τ/∂v, ∂τ/∂a, exact | Forward-mode RNEA |
 | `aba_derivatives(model, q, v, tau)` | ∂q̈/∂q, ∂q̈/∂v, ∂q̈/∂τ = M⁻¹, exact | From the RNEA derivatives |
+| `integrate(model, q, v, dt=...)` | q after a time step, quaternions included | Exponential map |
+| `difference(model, from, to)` | Velocity that leads from one q to another: the error for a controller | Logarithm |
 | `@urdf.load_urdf(text)` | A model from a URDF file, fixed or floating base | |
 
 Joint types: revolute and prismatic about any axis, spherical (unit

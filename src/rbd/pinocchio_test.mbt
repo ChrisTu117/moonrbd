@@ -1,6 +1,7 @@
 // Checks every algorithm against reference values computed by Pinocchio
 // (tools/gen_pinocchio.py) on three models: a 6-joint manipulator, a
-// floating-base humanoid and a random tree with every joint type.
+// floating-base humanoid and a random tree with every joint type, free
+// flyers in the middle of the tree included.
 
 ///|
 fn build(joints : Array[(Int32, String, FixedArray[Double])]) -> @rbd.Model {
@@ -57,6 +58,34 @@ fn close_all(
   for k in 0..<want.length() {
     close("\{what}[\{k}]", got[k], want[k])
   }
+}
+
+///|
+/// Equal up to the sign of each quaternion: q and -q are one rotation.
+fn close_configuration(
+  what : String,
+  model : @rbd.Model,
+  got : FixedArray[Double],
+  want : FixedArray[Double],
+) -> Unit raise {
+  let want = want.copy()
+  for i in 1..<model.njoints() {
+    let at = match model.kinds[i] {
+      Spherical => model.idx_q[i]
+      FreeFlyer => model.idx_q[i] + 3
+      _ => continue
+    }
+    let mut dot = 0.0
+    for k in at..<(at + 4) {
+      dot = dot + got[k] * want[k]
+    }
+    if dot < 0.0 {
+      for k in at..<(at + 4) {
+        want[k] = -want[k]
+      }
+    }
+  }
+  close_all(what, got, want)
 }
 
 ///|
@@ -133,6 +162,18 @@ fn check_model(
       rc.frame_jac_lwa,
     )
     close_all("\{tag} com J", @rbd.com_jacobian(model, rc.q).data, rc.com_jac)
+    close_configuration(
+      "\{tag} integrate",
+      model,
+      @rbd.integrate(model, rc.q, rc.v),
+      rc.q_next,
+    )
+    let next = cases[(c + 1) % cases.length()].q
+    close_all(
+      "\{tag} difference",
+      @rbd.difference(model, rc.q, next),
+      rc.to_next,
+    )
     if rc.dtau_dq.length() > 0 {
       let d = @rbd.rnea_derivatives(model, rc.q, rc.v, rc.a)
       close_all("\{tag} dtau/dq", d.dtau_dq.data, rc.dtau_dq)

@@ -50,9 +50,11 @@ pub(all) struct Mat3 {
 pub fn Mat3::at(Self, Int32, Int32) -> Double
 pub fn Mat3::axis_angle(Vec3, Double) -> Self
 pub fn Mat3::diag(Double, Double, Double) -> Self
+pub fn Mat3::exp(Vec3) -> Self
 pub fn Mat3::from_quaternion(Double, Double, Double, Double) -> Self
 pub fn Mat3::from_rpy(Double, Double, Double) -> Self
 pub fn Mat3::identity() -> Self
+pub fn Mat3::log(Self) -> Vec3
 pub fn Mat3::mul_vec(Self, Vec3) -> Vec3
 pub fn Mat3::new(Double, Double, Double, Double, Double, Double, Double, Double, Double) -> Self
 pub fn Mat3::scale(Self, Double) -> Self
@@ -94,6 +96,23 @@ pub impl Neg for Motion
 pub impl Sub for Motion
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Quaternion {
+  x : Double
+  y : Double
+  z : Double
+  w : Double
+}
+pub fn Quaternion::conj(Self) -> Self
+pub fn Quaternion::exp(Vec3) -> Self
+pub fn Quaternion::from_mat3(Mat3) -> Self
+pub fn Quaternion::identity() -> Self
+pub fn Quaternion::log(Self) -> Vec3
+pub fn Quaternion::new(Double, Double, Double, Double) -> Self
+pub fn Quaternion::normalize(Self) -> Self
+pub fn Quaternion::to_mat3(Self) -> Mat3
+pub impl Mul for Quaternion
+
+#derive(Eq, @debug.Debug)
 pub(all) struct SE3 {
   rot : Mat3
   trans : Vec3
@@ -105,8 +124,10 @@ pub fn SE3::act_inv_motion(Self, Motion) -> Motion
 pub fn SE3::act_mat6(Self, Mat6) -> Mat6
 pub fn SE3::act_motion(Self, Motion) -> Motion
 pub fn SE3::act_point(Self, Vec3) -> Vec3
+pub fn SE3::exp(Motion) -> Self
 pub fn SE3::identity() -> Self
 pub fn SE3::inverse(Self) -> Self
+pub fn SE3::log(Self) -> Motion
 pub fn SE3::new(Mat3, Vec3) -> Self
 pub impl Mul for SE3
 

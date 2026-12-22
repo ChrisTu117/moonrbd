@@ -133,6 +133,50 @@ test "kinetic energy is v^T M v / 2" {
 }
 
 ///|
+test "dqdd/dtau is the inverse of the mass matrix" {
+  let m = awkward_tree()
+  let (q, v) = awkward_state()
+  let f = @rbd.aba_derivatives(m, q, v, FixedArray::make(m.nv, 0.0))
+  let one = f.dqdd_dtau * @rbd.crba(m, q)
+  let swapped = @rbd.crba(m, q).transpose() * f.dqdd_dtau.transpose()
+  for r in 0..<m.nv {
+    for c in 0..<m.nv {
+      let want = if r == c { 1.0 } else { 0.0 }
+      near("M^-1 M", one.at(r, c), want, 1.0e-13)
+      near("(M^-1 M)^T", swapped.at(r, c), one.at(c, r), 1.0e-15)
+    }
+  }
+}
+
+///|
+test "joint axes need not have unit length" {
+  let arm = fn(k : Double) {
+    let m = @rbd.Model::new()
+    let axis = @spatial.Vec3::new(0.0, 0.6, 0.8)
+    let body = @spatial.Inertia::new(
+      1.5,
+      @spatial.Vec3::new(0.1, 0.2, 0.3),
+      @spatial.Mat3::diag(0.1, 0.2, 0.3),
+    )
+    let at = @spatial.SE3::new(
+      @spatial.Mat3::from_rpy(0.1, 0.2, 0.3),
+      @spatial.Vec3::new(0.0, 0.1, 0.5),
+    )
+    let j1 = m.add_joint(0, Revolute(axis.scale(k)), at, "turn")
+    m.append_body(j1, body)
+    let j2 = m.add_joint(j1, Prismatic(axis.scale(k)), at, "slide")
+    m.append_body(j2, body)
+    @rbd.rnea(m, [0.4, 0.2], [1.0, -0.5], [0.3, 0.7])
+  }
+  let want = arm(1.0)
+  for k in [0.01, 3.0] {
+    let got = arm(k)
+    near("turn", got[0], want[0], 1.0e-14)
+    near("slide", got[1], want[1], 1.0e-14)
+  }
+}
+
+///|
 /// A point mass `mass` at distance `len` below a revolute joint about x.
 fn pendulum(mass : Double, len : Double) -> @rbd.Model {
   let m = @rbd.Model::new()
@@ -224,75 +268,182 @@ test "energy is conserved when a revolute arm swings freely" {
 }
 
 ///|
-test "frame Jacobian matches a central finite difference of its position" {
-  let m = build(manipulator_joints)
-  let tool = m.add_frame(
-    "tip",
-    m.njoints() - 1,
-    @spatial.SE3::new(
-      @spatial.Mat3::from_rpy(0.2, 0.1, -0.3),
-      @spatial.Vec3::new(0.05, 0.0, 0.1),
-    ),
+test "frame Jacobian matches a finite difference of the frame's motion" {
+  // On a tree with spherical and free-flyer joints: moving q along v for
+  // +-h displaces the frame by J v h, in the frame's own coordinates.
+  let m = awkward_tree()
+  let (q, v) = awkward_state()
+  let offset = @spatial.SE3::new(
+    @spatial.Mat3::from_rpy(0.2, 0.1, -0.3),
+    @spatial.Vec3::new(0.05, 0.0, 0.1),
   )
-  let n = m.nv
-  let q = FixedArray::make(n, 0.0)
-  let v = FixedArray::make(n, 0.0)
-  for k in 0..<n {
-    q[k] = 0.3 * k.to_double() - 0.5
-    v[k] = @math.cos(1.3 * k.to_double())
-  }
-  let h = 1.0e-6
-  let moved = fn(s : Double) {
-    let qs = FixedArray::make(n, 0.0)
-    for k in 0..<n {
-      qs[k] = q[k] + s * v[k]
+  let h = 1.0e-5
+  for joint in 1..<m.njoints() {
+    let tip = m.add_frame("tip\{joint}", joint, offset)
+    let at = fn(dt : Double) {
+      @rbd.frame_placement(m, @rbd.integrate(m, q, v, dt~), tip)
     }
-    @rbd.frame_placement(m, qs, tool).trans
-  }
-  let fd = (moved(h) - moved(-h)).scale(0.5 / h)
-  let jv = @rbd.frame_jacobian(m, q, tool, reference=LocalWorldAligned).mul_vec(
-    v,
-  )
-  for r in 0..<3 {
-    near("d/dt p[\{r}]", jv[r], fd.at(r), 1.0e-7)
+    let moved = (at(-h).inverse() * at(h)).log().scale(0.5 / h)
+    let jv = @rbd.frame_jacobian(m, q, tip).mul_vec(v)
+    for r in 0..<6 {
+      near("joint \{joint} J v[\{r}]", jv[r], moved.at(r), 1.0e-8)
+    }
   }
 }
 
 ///|
 test "dynamics derivatives match central finite differences" {
-  let m = build(manipulator_joints)
+  // Including the tangent-space q-derivatives of spherical and free-flyer
+  // joints, by stepping q with `integrate`.
+  let m = awkward_tree()
+  let (q, v) = awkward_state()
   let n = m.nv
-  let q = FixedArray::make(n, 0.0)
-  let v = FixedArray::make(n, 0.0)
-  let a = FixedArray::make(n, 0.0)
-  for k in 0..<n {
-    q[k] = 0.7 * @math.sin(2.0 * k.to_double() + 0.5)
-    v[k] = @math.cos(k.to_double())
-    a[k] = 0.5 - 0.2 * k.to_double()
-  }
+  let a = FixedArray::makei(n, k => 0.5 - 0.2 * k.to_double())
+  let tau = FixedArray::makei(n, k => @math.cos(1.1 * k.to_double()))
   let d = @rbd.rnea_derivatives(m, q, v, a)
-  let f = @rbd.aba_derivatives(m, q, v, a)
+  let f = @rbd.aba_derivatives(m, q, v, tau)
   let h = 1.0e-6
-  let bump = fn(x : FixedArray[Double], k : Int32, s : Double) {
-    let y = x.copy()
-    y[k] = y[k] + s
-    y
-  }
   for k in 0..<n {
-    let tq = @rbd.rnea(m, bump(q, k, h), v, a)
-    let tq_ = @rbd.rnea(m, bump(q, k, -h), v, a)
-    let tv = @rbd.rnea(m, q, bump(v, k, h), a)
-    let tv_ = @rbd.rnea(m, q, bump(v, k, -h), a)
-    let aq = @rbd.aba(m, bump(q, k, h), v, a)
-    let aq_ = @rbd.aba(m, bump(q, k, -h), v, a)
-    let av = @rbd.aba(m, q, bump(v, k, h), a)
-    let av_ = @rbd.aba(m, q, bump(v, k, -h), a)
-    for r in 0..<n {
-      let s = 0.5 / h
-      near("dtau/dq", d.dtau_dq.at(r, k), (tq[r] - tq_[r]) * s, 1.0e-6)
-      near("dtau/dv", d.dtau_dv.at(r, k), (tv[r] - tv_[r]) * s, 1.0e-6)
-      near("dqdd/dq", f.dqdd_dq.at(r, k), (aq[r] - aq_[r]) * s, 1.0e-6)
-      near("dqdd/dv", f.dqdd_dv.at(r, k), (av[r] - av_[r]) * s, 1.0e-6)
+    let e = FixedArray::make(n, 0.0)
+    e[k] = 1.0
+    let moved = fn(dt : Double) { @rbd.integrate(m, q, e, dt~) }
+    let faster = fn(dv : Double) {
+      let x = v.copy()
+      x[k] = x[k] + dv
+      x
     }
+    let slope = fn(
+      what : String,
+      exact : @rbd.Matrix,
+      up : FixedArray[Double],
+      down : FixedArray[Double],
+    ) raise {
+      for r in 0..<n {
+        near(what, exact.at(r, k), (up[r] - down[r]) * (0.5 / h), 2.0e-7)
+      }
+    }
+    slope(
+      "dtau/dq",
+      d.dtau_dq,
+      @rbd.rnea(m, moved(h), v, a),
+      @rbd.rnea(m, moved(-h), v, a),
+    )
+    slope(
+      "dtau/dv",
+      d.dtau_dv,
+      @rbd.rnea(m, q, faster(h), a),
+      @rbd.rnea(m, q, faster(-h), a),
+    )
+    slope(
+      "dqdd/dq",
+      f.dqdd_dq,
+      @rbd.aba(m, moved(h), v, tau),
+      @rbd.aba(m, moved(-h), v, tau),
+    )
+    slope(
+      "dqdd/dv",
+      f.dqdd_dv,
+      @rbd.aba(m, q, faster(h), tau),
+      @rbd.aba(m, q, faster(-h), tau),
+    )
+  }
+}
+
+///|
+test "integrate and difference undo each other" {
+  let m = awkward_tree()
+  let (q, v) = awkward_state()
+  let to = @rbd.integrate(m, q, v, dt=0.8)
+  let back = @rbd.difference(m, q, to)
+  for k in 0..<m.nv {
+    near("difference[\{k}]", back[k], 0.8 * v[k], 1.0e-14)
+  }
+  let zero = @rbd.difference(m, q, q)
+  for k in 0..<m.nv {
+    near("no difference", zero[k], 0.0, 1.0e-15)
+  }
+  // Quaternions stay normalised over many steps.
+  let mut x = q
+  for _ in 0..<1000 {
+    x = @rbd.integrate(m, x, v, dt=0.01)
+  }
+  for at in [2, 10] {
+    let mut n = 0.0
+    for k in at..<(at + 4) {
+      n = n + x[k] * x[k]
+    }
+    near("|quaternion|^2", n, 1.0, 1.0e-15)
+  }
+}
+
+///|
+/// Linear momentum of the whole model and its angular momentum about the
+/// centre of mass, in world axes. Joint 1 must be a free flyer, so the
+/// first six rows of M v are the total momentum, seen from the base.
+fn momentum(
+  m : @rbd.Model,
+  q : FixedArray[Double],
+  v : FixedArray[Double],
+) -> (@spatial.Vec3, @spatial.Vec3) {
+  let mv = @rbd.crba(m, q).mul_vec(v)
+  let base = @rbd.forward_kinematics(m, q).to_world[1]
+  let h = base.act_force(
+    @spatial.Force::new(
+      @spatial.Vec3::new(mv[0], mv[1], mv[2]),
+      @spatial.Vec3::new(mv[3], mv[4], mv[5]),
+    ),
+  )
+  (h.lin, h.ang - @rbd.center_of_mass(m, q).cross(h.lin))
+}
+
+///|
+test "a robot in free flight keeps its momentum while its motors work" {
+  // The humanoid is thrown and moves its limbs. Motor torques are internal
+  // forces: whatever they do, the centre of mass must follow a parabola and
+  // the angular momentum about it must not change.
+  let m = build(humanoid_joints)
+  let n = m.nv
+  let mut q = m.neutral()
+  let mut v = FixedArray::makei(n, k => 0.4 * @math.sin(k.to_double()))
+  let mass = m.total_mass()
+  let c0 = @rbd.center_of_mass(m, q)
+  let (p0, l0) = momentum(m, q, v)
+  let dt = 1.0e-3
+  let steps = 200
+  let torque = fn(t : Double) {
+    FixedArray::makei(n, k => {
+      if k < 6 {
+        0.0
+      } else {
+        0.2 * @math.sin(20.0 * t + k.to_double())
+      }
+    })
+  }
+  let plus = fn(x : FixedArray[Double], d : FixedArray[Double], h : Double) {
+    FixedArray::makei(n, k => x[k] + h * d[k])
+  }
+  for i in 0..<steps {
+    // Midpoint rule.
+    let t = i.to_double() * dt
+    let a1 = @rbd.aba(m, q, v, torque(t))
+    let v_mid = plus(v, a1, dt / 2.0)
+    let q_mid = @rbd.integrate(m, q, v, dt=dt / 2.0)
+    let a2 = @rbd.aba(m, q_mid, v_mid, torque(t + dt / 2.0))
+    q = @rbd.integrate(m, q, v_mid, dt~)
+    v = plus(v, a2, dt)
+  }
+  let t = steps.to_double() * dt
+  let (p, l) = momentum(m, q, v)
+  let g = m.gravity.lin
+  let c = @rbd.center_of_mass(m, q)
+  for r in 0..<3 {
+    near("momentum[\{r}]", p.at(r), p0.at(r) + mass * g.at(r) * t, 1.0e-5)
+    near("angular momentum[\{r}]", l.at(r), l0.at(r), 1.0e-5)
+    near(
+      "centre of mass[\{r}]",
+      c.at(r),
+      c0.at(r) + p0.at(r) / mass * t + 0.5 * g.at(r) * t * t,
+      1.0e-5,
+    )
   }
 }

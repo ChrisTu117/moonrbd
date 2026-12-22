@@ -3,7 +3,8 @@
 // parent with a smaller index, as in Pinocchio.
 
 ///|
-/// Joint types. Axes are unit vectors in the joint frame.
+/// Joint types. Axes are given in the joint frame; `Model::add_joint` scales
+/// them to unit length.
 #derive(Eq, Debug)
 pub(all) enum JointKind {
   /// One rotational degree of freedom about `axis`.
@@ -165,8 +166,26 @@ pub fn Model::njoints(self : Model) -> Int32 {
 }
 
 ///|
+/// The joint with its axis scaled to unit length.
+fn JointKind::with_unit_axis(self : JointKind) -> JointKind {
+  let unit = fn(axis : @spatial.Vec3) {
+    let n = axis.norm()
+    if !(n > 0.0) {
+      abort("add_joint: the joint axis has no direction")
+    }
+    axis.scale(1.0 / n)
+  }
+  match self {
+    Revolute(axis) => Revolute(unit(axis))
+    Prismatic(axis) => Prismatic(unit(axis))
+    Spherical | FreeFlyer => self
+  }
+}
+
+///|
 /// Add a joint under `parent`, at `placement` in the parent joint's frame.
-/// Returns its index.
+/// Returns its index. Aborts if the parent does not exist or the axis of a
+/// revolute or prismatic joint is zero.
 pub fn Model::add_joint(
   self : Model,
   parent : Int32,
@@ -179,7 +198,7 @@ pub fn Model::add_joint(
   }
   self.names.push(name)
   self.parents.push(parent)
-  self.kinds.push(kind)
+  self.kinds.push(kind.with_unit_axis())
   self.placements.push(placement)
   self.inertias.push(@spatial.Inertia::zero())
   self.idx_q.push(self.nq)
