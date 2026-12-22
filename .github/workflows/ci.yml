@@ -63,13 +63,11 @@ jobs:
             exit 1
           fi
 
-      - name: Run example (every backend; it aborts on a wrong result)
-        run: |
-          for t in wasm wasm-gc js native; do
-            echo "== $t"
-            moon run --target $t src/examples/double_pendulum | tee out.txt
-            grep -q '^ok$' out.txt
-          done
+      - name: Run examples (every backend; they abort on a wrong result)
+        run: tools/run_examples.sh
+
+      - name: Speed (for information)
+        run: moon bench --release --target native
 
       - name: Numbers quoted in README.md come from tested code
         run: |

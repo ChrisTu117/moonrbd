@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ChrisTu117/moonrbd/examples/common"
+
+import {
+  "ChrisTu117/moonrbd/rbd",
+}
+
+// Values
+pub fn add_scaled(FixedArray[Double], FixedArray[Double], Double) -> FixedArray[Double]
+
+pub let arm_urdf : String
+
+pub fn fixed(Double, digits? : Int32) -> String
+
+pub fn largest(FixedArray[Double]) -> Double
+
+pub fn simulate(@rbd.Model, FixedArray[Double], FixedArray[Double], FixedArray[Double], Double) -> (FixedArray[Double], FixedArray[Double])
+
+pub fn small(Double) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

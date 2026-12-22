@@ -1,0 +1,9 @@
+import {
+  "ChrisTu117/moonrbd/examples/common",
+  "ChrisTu117/moonrbd/rbd",
+  "ChrisTu117/moonrbd/spatial",
+  "ChrisTu117/moonrbd/urdf",
+  "moonbitlang/core/math",
+}
+
+pkgtype(kind: "executable")
