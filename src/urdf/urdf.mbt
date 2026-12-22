@@ -147,9 +147,13 @@ fn read_joint(e : Element) -> UrdfJoint raise UrdfError {
       None => raise Invalid("\{what}: missing <\{tag}>")
     }
   }
+  // Fixed and floating joints have no axis; exporters often write
+  // <axis xyz="0 0 0"/> for them, so it is not read.
+  let default_axis = @spatial.Vec3::new(1.0, 0.0, 0.0)
   let axis = match e.child("axis") {
-    None => @spatial.Vec3::new(1.0, 0.0, 0.0)
-    Some(a) => vec_attr(a, "xyz", @spatial.Vec3::new(1.0, 0.0, 0.0), what)
+    Some(a) if kind != "fixed" && kind != "floating" =>
+      vec_attr(a, "xyz", default_axis, what)
+    _ => default_axis
   }
   let len = axis.norm()
   if len == 0.0 {
@@ -171,10 +175,11 @@ fn read_joint(e : Element) -> UrdfJoint raise UrdfError {
 /// Joints are numbered depth-first from the root link, visiting the
 /// children of each link in alphabetical order of joint name, as
 /// Pinocchio does. Fixed joints are merged: the child link's inertia is
-/// added to the nearest moving ancestor joint. Every link and every fixed
-/// joint gets an operational frame of the same name. With `floating_base`
-/// the root link is attached to the world by a free-flyer joint named
-/// "root_joint".
+/// added to the nearest moving ancestor joint. Every link and every joint,
+/// fixed or moving, gets an operational frame of the same name, in the order
+/// Pinocchio lists them (its frame 0, "universe", is joint 0 here). With
+/// `floating_base` the root link is attached to the world by a free-flyer
+/// joint named "root_joint".
 ///
 /// Supported joint types: revolute, continuous (as a revolute joint with
 /// one angle; Pinocchio uses cos and sin instead), prismatic, fixed and
@@ -236,6 +241,7 @@ pub fn load_urdf(
   let mut base = 0
   if floating_base {
     base = model.add_joint(0, FreeFlyer, @spatial.SE3::identity(), "root_joint")
+    model.add_frame("root_joint", base, @spatial.SE3::identity()) |> ignore
   }
   let visited = [0]
   // Depth-first walk; `offset` places the current link in the frame of the
@@ -243,7 +249,8 @@ pub fn load_urdf(
   fn walk(link : String, joint : Int32, offset : @spatial.SE3) raise UrdfError {
     visited[0] = visited[0] + 1
     let inertia = link_inertia(links[link], link)
-    if inertia.mass > 0.0 {
+    // A massless link can still carry rotational inertia.
+    if inertia.mass != 0.0 || inertia.rot_inertia != @spatial.Mat3::zero() {
       model.append_body(joint, inertia, placement=offset)
     }
     model.add_frame(link, joint, offset) |> ignore
@@ -251,7 +258,9 @@ pub fn load_urdf(
       Some(list) => list.copy()
       None => []
     }
-    kids.sort_by((a, b) => a.name.compare(b.name))
+    // Alphabetical, like the std::map in urdfdom. `String::compare` would
+    // put shorter names first.
+    kids.sort_by((a, b) => a.name.lexical_compare(b.name))
     for j in kids {
       let placement = offset * j.origin
       let kind : @rbd.JointKind? = match j.kind {
@@ -269,6 +278,7 @@ pub fn load_urdf(
         }
         Some(k) => {
           let id = model.add_joint(joint, k, placement, j.name)
+          model.add_frame(j.name, id, @spatial.SE3::identity()) |> ignore
           walk(j.child, id, @spatial.SE3::identity())
         }
       }

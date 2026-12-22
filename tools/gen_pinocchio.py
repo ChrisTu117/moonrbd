@@ -8,7 +8,7 @@ parameters and must reproduce every value.
 
 Usage:
     python3 -m venv /tmp/pyref && /tmp/pyref/bin/pip install pin==4.1.0 numpy
-    /tmp/pyref/bin/python tools/gen_pinocchio.py
+    /tmp/pyref/bin/python tools/gen_pinocchio.py && moon fmt
 
 Writes src/rbd/pinocchio_data_test.mbt.
 """

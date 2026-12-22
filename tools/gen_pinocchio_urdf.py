@@ -4,7 +4,7 @@ Pinocchio's own URDF parser (via urdfdom) loads tools/test_robot.urdf,
 with a fixed and with a floating base. The MoonBit tests load the same
 text with moonrbd and must reproduce joint order, frames and dynamics.
 
-Usage: /tmp/pyref/bin/python tools/gen_pinocchio_urdf.py
+Usage: /tmp/pyref/bin/python tools/gen_pinocchio_urdf.py && moon fmt
 Writes src/urdf/pinocchio_urdf_data_test.mbt.
 """
 import os
@@ -15,12 +15,19 @@ import pinocchio as pin
 from gen_pinocchio import arr, num, random_q, se3
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FRAMES = ["torso", "wrist_plate", "tool", "plate_fixed", "shin"]
+# World placements are recorded for these; every frame is compared for its
+# name, joint and placement in the joint.
+FRAMES = ["torso", "wrist_plate", "tool", "plate_fixed", "foot", "front_hip"]
 
 
 def emit(name, model, rng):
     out = ["///|", f"let {name}_joint_names : Array[String] = ["]
     out += [f'  "{n}",' for n in model.names[1:]]
+    out += ["]", "", "///|",
+            "/// Every frame but Pinocchio's \"universe\": (name, joint, R and p).",
+            f"let {name}_frames : Array[(String, Int, FixedArray[Double])] = ["]
+    out += [f'  ("{f.name}", {f.parentJoint}, {arr(se3(f.placement))}),'
+            for f in list(model.frames)[1:]]
     out += ["]", "", "///|", f"let {name}_cases : Array[UrdfCase] = ["]
     data = model.createData()
     for _ in range(5):
@@ -61,7 +68,7 @@ def main():
     out += [
         "",
         "///|",
-        "/// Frames compared, in this order: " + ", ".join(FRAMES) + ".",
+        "/// Frames whose world placement is recorded, in this order.",
         "let frame_names : Array[String] = [" + ", ".join(f'"{f}"' for f in FRAMES) + "]",
         "",
         "///|",

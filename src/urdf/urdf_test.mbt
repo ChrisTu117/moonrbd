@@ -13,9 +13,21 @@ fn check(
   tag : String,
   model : @rbd.Model,
   names : Array[String],
+  frames : Array[(String, Int32, FixedArray[Double])],
   cases : Array[UrdfCase],
 ) -> Unit raise {
   assert_eq(model.names[1:].to_owned(), names)
+  assert_eq(model.frames.map(f => f.name), frames.map(f => f.0))
+  for k, f in frames {
+    let got = model.frames[k]
+    assert_eq(got.joint, f.1)
+    for r in 0..<3 {
+      for s in 0..<3 {
+        close("\{tag} \{f.0}.R", got.placement.rot.at(r, s), f.2[3 * r + s])
+      }
+      close("\{tag} \{f.0}.p", got.placement.trans.at(r), f.2[9 + r])
+    }
+  }
   for c, rc in cases {
     let t = "\{tag} case \{c}"
     for k, f in frame_names {
@@ -47,15 +59,17 @@ fn check(
 ///|
 test "fixed-base URDF matches Pinocchio's parser" {
   let model = @urdf.load_urdf(test_robot)
-  assert_eq(model.nq, 6)
-  check("fixed", model, fixed_joint_names, fixed_cases)
+  assert_eq(model.nq, 7)
+  check("fixed", model, fixed_joint_names, fixed_frames, fixed_cases)
 }
 
 ///|
 test "floating-base URDF matches Pinocchio's parser" {
   let model = @urdf.load_urdf(test_robot, floating_base=true)
-  assert_eq(model.nq, 13)
-  check("floating", model, floating_joint_names, floating_cases)
+  assert_eq(model.nq, 14)
+  check(
+    "floating", model, floating_joint_names, floating_frames, floating_cases,
+  )
 }
 
 ///|
