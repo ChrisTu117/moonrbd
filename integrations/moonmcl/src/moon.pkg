@@ -1,0 +1,11 @@
+import {
+  "ChrisTu117/moonrbd/examples/common",
+  "ChrisTu117/moonrbd/rbd",
+  "ChrisTu117/moonrbd/urdf",
+  "moonbitstack/moonmcl/control",
+  "moonbitstack/moonmcl/spec",
+  "moonbitstack/moonvec",
+  "moonbitlang/core/math",
+}
+
+pkgtype(kind: "executable")

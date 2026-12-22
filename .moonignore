@@ -1,0 +1,7 @@
+# Kept out of the package on mooncakes.io. This file replaces .gitignore there.
+_build/
+target/
+.mooncakes/
+*.pyc
+__pycache__/
+integrations/

@@ -12,7 +12,7 @@ library behind many robot controllers, and so are the results: on 68
 published robots, among them Panda, UR5, Talos, iCub and Go2, the two agree
 to better than 1e-9.
 
-中文说明见 [docs/说明.md](docs/说明.md)。
+中文说明见 [docs/说明.md](https://github.com/ChrisTu117/moonrbd/blob/main/docs/说明.md)。
 
 ## Install
 
@@ -50,7 +50,7 @@ import {
 ## A first robot
 
 A two-link arm read from URDF. The full text is in
-[src/urdf/README.mbt.md](src/urdf/README.mbt.md), where this example runs
+[src/urdf/README.mbt.md](https://github.com/ChrisTu117/moonrbd/blob/main/src/urdf/README.mbt.md), where this example runs
 as a test:
 
 ```moonbit
@@ -87,11 +87,11 @@ model.append_body(
 
 | Example | What it shows |
 | --- | --- |
-| [computed_torque](src/examples/computed_torque/main.mbt) | A six-axis arm follows a fast trajectory. With `rnea` in the controller, the error is less than 2% of what the same gains leave with gravity compensation alone. |
-| [inverse_kinematics](src/examples/inverse_kinematics/main.mbt) | Joint angles for 50 tool poses, found with `frame_jacobian`; every pose is met to better than 1e-10 m and rad. |
-| [impedance_control](src/examples/impedance_control/main.mbt) | The tool behaves like a mass on a spring: pushed with 20 N, it comes to rest 4 cm away. |
-| [free_flight](src/examples/free_flight/main.mbt) | A quadruped jumps and swings its legs. Its centre of mass stays on the parabola and its angular momentum does not change. |
-| [double_pendulum](src/examples/double_pendulum/main.mbt) | 10 s of simulation, compared with the textbook equations at every step. |
+| [computed_torque](https://github.com/ChrisTu117/moonrbd/blob/main/src/examples/computed_torque/main.mbt) | A six-axis arm follows a fast trajectory. With `rnea` in the controller, the error is less than 2% of what the same gains leave with gravity compensation alone. |
+| [inverse_kinematics](https://github.com/ChrisTu117/moonrbd/blob/main/src/examples/inverse_kinematics/main.mbt) | Joint angles for 50 tool poses, found with `frame_jacobian`; every pose is met to better than 1e-10 m and rad. |
+| [impedance_control](https://github.com/ChrisTu117/moonrbd/blob/main/src/examples/impedance_control/main.mbt) | The tool behaves like a mass on a spring: pushed with 20 N, it comes to rest 4 cm away. |
+| [free_flight](https://github.com/ChrisTu117/moonrbd/blob/main/src/examples/free_flight/main.mbt) | A quadruped jumps and swings its legs. Its centre of mass stays on the parabola and its angular momentum does not change. |
+| [double_pendulum](https://github.com/ChrisTu117/moonrbd/blob/main/src/examples/double_pendulum/main.mbt) | 10 s of simulation, compared with the textbook equations at every step. |
 
 Run one from a clone of this repository with
 
@@ -101,6 +101,16 @@ moon run --release src/examples/computed_torque
 
 Each example checks its own result, aborts if it is wrong and prints `ok`
 at the end.
+
+[integrations/moonmcl](https://github.com/ChrisTu117/moonrbd/blob/main/integrations/moonmcl/src/main.mbt) connects moonrbd
+to [moonmcl](https://github.com/moonbitstack/moonmcl), a motion control
+library for MoonBit. moonmcl's computed-torque controller takes the mass
+matrix and gravity forces from moonrbd, and its iterative LQR plans a
+motion with moonrbd's dynamics and their exact derivatives:
+
+```
+cd integrations/moonmcl && moon run --release src
+```
 
 ## What it computes
 
@@ -131,7 +141,7 @@ such as humanoids and quadrupeds.
 
 Here "agree" means that two numbers differ by at most 1e-9 (1 + |value|).
 
-- **Against Pinocchio 4.1.0.** [tools/gen_pinocchio.py](tools/gen_pinocchio.py)
+- **Against Pinocchio 4.1.0.** [tools/gen_pinocchio.py](https://github.com/ChrisTu117/moonrbd/blob/main/tools/gen_pinocchio.py)
   builds three models with Pinocchio's API (a 6-joint manipulator, a
   floating-base humanoid, and a random tree with every joint type, free
   flyers inside the tree included), draws five random states for each, and
@@ -141,15 +151,15 @@ Here "agree" means that two numbers differ by at most 1e-9 (1 + |value|).
   It first checks Pinocchio itself: the derivatives against finite
   differences, the mass matrix against Pinocchio's own RNEA. moonrbd
   agrees with all of it.
-- **URDF against Pinocchio's parser.** [tools/test_robot.urdf](tools/test_robot.urdf)
+- **URDF against Pinocchio's parser.** [tools/test_robot.urdf](https://github.com/ChrisTu117/moonrbd/blob/main/tools/test_robot.urdf)
   is loaded by both libraries, with fixed and floating base; joint order,
   the name, joint and placement of every frame, RNEA, the mass matrix and
   the centre of mass agree.
-- **Published robots against Pinocchio.** [tools/check_robots.py](tools/check_robots.py)
+- **Published robots against Pinocchio.** [tools/check_robots.py](https://github.com/ChrisTu117/moonrbd/blob/main/tools/check_robots.py)
   loads 68 robots from their URDF files with both libraries, with a fixed
   and with a floating base. Joint order and every frame are the same, and
   kinematics and dynamics agree; the results are in
-  [docs/robots.md](docs/robots.md).
+  [docs/robots.md](https://github.com/ChrisTu117/moonrbd/blob/main/docs/robots.md).
 - **Against closed forms.** A point-mass pendulum (mass, gravity torque,
   acceleration, energies), the double pendulum example, where ABA matches
   the textbook equations of motion to about 1e-12 at every step, and the
@@ -166,7 +176,7 @@ running the tests needs only MoonBit; the generator needs Python with
 `pin==4.1.0` and `mpmath`.
 
 What these checks have caught so far is listed in
-[CHANGELOG.md](CHANGELOG.md).
+[CHANGELOG.md](https://github.com/ChrisTu117/moonrbd/blob/main/CHANGELOG.md).
 
 ## Speed
 

@@ -13,6 +13,28 @@ jobs:
     with:
       os: ubuntu-latest
 
+  # moonmcl's controllers with moonrbd as the model of the robot.
+  moonmcl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Update registry index
+        run: moon update
+
+      - name: Check and run integrations/moonmcl
+        working-directory: integrations/moonmcl
+        run: |
+          moon check --deny-warn
+          moon fmt --check
+          moon run --release src | tee out.txt
+          grep -q '^ok$' out.txt
+
   # GitHub often has no free macOS machine for a quarter of an hour and then
   # fails the job, so only releases and manual runs wait for one.
   macos:

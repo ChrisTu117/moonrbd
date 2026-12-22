@@ -11,7 +11,8 @@ First version.
 - Exact derivatives of RNEA and ABA.
 - `integrate` and `difference` for configurations with quaternions;
   exponential and logarithm maps for rotations and rigid motions.
-- Five examples that check their own results.
+- Five examples that check their own results, and a project that uses
+  moonrbd as the robot model of moonmcl's controllers.
 
 ### Errors the checks caught before this release
 
