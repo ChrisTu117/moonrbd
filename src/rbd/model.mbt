@@ -231,9 +231,11 @@ pub fn Model::neutral(self : Model) -> FixedArray[Double] {
 ///|
 /// Total mass of the bodies in the model.
 pub fn Model::total_mass(self : Model) -> Double {
+  // Joint 0 is the fixed world; a body attached to it does not move and,
+  // as in Pinocchio, does not count.
   let mut m = 0.0
-  for i in self.inertias {
-    m = m + i.mass
+  for i in 1..<self.inertias.length() {
+    m = m + self.inertias[i].mass
   }
   m
 }

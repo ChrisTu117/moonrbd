@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ChrisTu117/moonrbd/urdf"
+
+import {
+  "ChrisTu117/moonrbd/rbd",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn load_urdf(String, floating_base? : Bool) -> @rbd.Model raise UrdfError
+
+pub fn parse_xml(String) -> Element raise UrdfError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror UrdfError {
+  XmlError(String)
+  Invalid(String)
+}
+pub impl Show for UrdfError
+
+// Types and methods
+#derive(@debug.Debug)
+pub(all) struct Element {
+  name : String
+  attrs : Map[String, String]
+  children : Array[Element]
+}
+pub fn Element::attr(Self, String) -> String?
+pub fn Element::child(Self, String) -> Self?
+
+// Type aliases
+
+// Traits

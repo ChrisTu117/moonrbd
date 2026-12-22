@@ -58,7 +58,7 @@ jobs:
 
       - name: Library has no FFI
         run: |
-          if grep -rn 'extern ' src/spatial src/rbd --include='*.mbt'; then
+          if grep -rn 'extern ' src/spatial src/rbd src/urdf --include='*.mbt'; then
             echo "library packages must not use extern"
             exit 1
           fi
