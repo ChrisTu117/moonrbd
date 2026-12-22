@@ -37,7 +37,7 @@ jobs:
         run: moon update
 
       - name: Check (warnings are errors)
-        run: moon check --deny-warn
+        run: moon check --deny-warn --target all
 
       - name: Format check
         run: moon fmt --check

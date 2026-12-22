@@ -335,7 +335,8 @@ pub fn potential_energy(model : Model, q : FixedArray[Double]) -> Double {
 }
 
 ///|
-/// Centre of mass of the whole model in the world frame.
+/// Centre of mass of the whole model in the world frame; the world origin
+/// if no moving body has mass.
 pub fn center_of_mass(model : Model, q : FixedArray[Double]) -> @spatial.Vec3 {
   let kin = forward_kinematics(model, q)
   let mut m = 0.0

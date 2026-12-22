@@ -97,6 +97,12 @@ moon run src/examples/double_pendulum
 - **URDF against Pinocchio's parser.** [tools/test_robot.urdf](tools/test_robot.urdf)
   is loaded by both libraries; joint order, frame placements, RNEA, the
   mass matrix and centre of mass agree, with fixed and floating base.
+- **Published robots against Pinocchio.** [tools/check_robots.py](tools/check_robots.py)
+  loads 68 robots from their URDF files (Panda, UR5, Talos, iCub, ANYmal,
+  Go2, ...) with both libraries, with a fixed and with a floating base.
+  Joint order and every frame are the same, and kinematics and dynamics
+  agree to better than 1e-9; the results are in
+  [docs/robots.md](docs/robots.md).
 - **Against closed forms.** A point-mass pendulum (mass, gravity torque,
   acceleration, energies) and the double pendulum example, where ABA
   matches the textbook equations of motion to about 1e-12 at every step.
