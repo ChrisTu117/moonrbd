@@ -9,6 +9,8 @@ import {
 // Values
 pub fn aba(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) -> FixedArray[Double]
 
+pub fn aba_derivatives(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) -> AbaDerivatives
+
 pub fn center_of_mass(Model, FixedArray[Double]) -> @spatial.Vec3
 
 pub fn com_jacobian(Model, FixedArray[Double]) -> Matrix
@@ -33,9 +35,17 @@ pub fn potential_energy(Model, FixedArray[Double]) -> Double
 
 pub fn rnea(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) -> FixedArray[Double]
 
+pub fn rnea_derivatives(Model, FixedArray[Double], FixedArray[Double], FixedArray[Double]) -> RneaDerivatives
+
 // Errors
 
 // Types and methods
+pub(all) struct AbaDerivatives {
+  dqdd_dq : Matrix
+  dqdd_dv : Matrix
+  dqdd_dtau : Matrix
+}
+
 pub(all) struct Frame {
   name : String
   joint : Int32
@@ -98,6 +108,12 @@ pub(all) enum ReferenceFrame {
   Local
   World
   LocalWorldAligned
+}
+
+pub(all) struct RneaDerivatives {
+  dtau_dq : Matrix
+  dtau_dv : Matrix
+  dtau_da : Matrix
 }
 
 // Type aliases

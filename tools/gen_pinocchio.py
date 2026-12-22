@@ -137,7 +137,7 @@ def emit_model(name, model, rng):
     out.append("///|")
     out.append(f"let {name}_cases : Array[RefCase] = [")
     data = model.createData()
-    for _ in range(CASES):
+    for case in range(CASES):
         q = random_q(model, rng)
         v = rng.normal(size=model.nv)
         a = rng.normal(size=model.nv)
@@ -170,6 +170,19 @@ def emit_model(name, model, rng):
         fjac_local = pin.computeFrameJacobian(model, data, q, fid, rf.LOCAL).copy()
         fjac_lwa = pin.computeFrameJacobian(model, data, q, fid, rf.LOCAL_WORLD_ALIGNED).copy()
         com_jac = pin.jacobianCenterOfMass(model, data, q).copy()
+        dq, dv, _ = [x.copy() for x in pin.computeRNEADerivatives(model, data, q, v, a)]
+        aq, av, minv = [x.copy() for x in pin.computeABADerivatives(model, data, q, v, tau)]
+        minv = np.triu(minv) + np.triu(minv, 1).T
+        # Cross-check Pinocchio's derivatives with central differences, moving
+        # q along the tangent space with pin.integrate.
+        h = 1e-6
+        for k in range(model.nv):
+            e = np.eye(model.nv)[k] * h
+            fd = (pin.rnea(model, data, pin.integrate(model, q, e), v, a)
+                  - pin.rnea(model, data, pin.integrate(model, q, -e), v, a)) / (2 * h)
+            assert np.allclose(fd, dq[:, k], atol=1e-5, rtol=1e-5), (name, k)
+            fd = (pin.aba(model, data, q, v + e, tau) - pin.aba(model, data, q, v - e, tau)) / (2 * h)
+            assert np.allclose(fd, av[:, k], atol=1e-5, rtol=1e-5), (name, k)
         fields = [
             ("q", q), ("v", v), ("a", a), ("tau", tau),
             ("placements", placements), ("rnea", tau_rnea), ("aba", qdd),
@@ -179,6 +192,14 @@ def emit_model(name, model, rng):
             ("jac_lwa", jac["lwa"].flatten()), ("frame_placement", fplacement),
             ("frame_jac_local", fjac_local.flatten()), ("frame_jac_lwa", fjac_lwa.flatten()),
             ("com_jac", com_jac.flatten()),
+        ]
+        # Derivatives are large (5 nv x nv matrices); keep them for the first
+        # two states only.
+        keep = case < 2
+        fields += [
+            (k, x.flatten() if keep else [])
+            for k, x in (("dtau_dq", dq), ("dtau_dv", dv), ("dqdd_dq", aq),
+                         ("dqdd_dv", av), ("minv", minv))
         ]
         body = ", ".join(f"{k}: {arr(x)}" for k, x in fields)
         out.append(f"  {{ {body}, kinetic: {num(ke)}, potential: {num(pe)} }},")
@@ -222,6 +243,13 @@ def main():
         "  frame_jac_lwa : FixedArray[Double]",
         "  /// 3 x nv",
         "  com_jac : FixedArray[Double]",
+        "  /// nv x nv derivatives of RNEA at (q, v, a) and of ABA at (q, v, tau);",
+        "  /// empty after the first two states.",
+        "  dtau_dq : FixedArray[Double]",
+        "  dtau_dv : FixedArray[Double]",
+        "  dqdd_dq : FixedArray[Double]",
+        "  dqdd_dv : FixedArray[Double]",
+        "  minv : FixedArray[Double]",
         "  kinetic : Double",
         "  potential : Double",
         "}",

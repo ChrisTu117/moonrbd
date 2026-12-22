@@ -257,3 +257,42 @@ test "frame Jacobian matches a central finite difference of its position" {
     near("d/dt p[\{r}]", jv[r], fd.at(r), 1.0e-7)
   }
 }
+
+///|
+test "dynamics derivatives match central finite differences" {
+  let m = build(manipulator_joints)
+  let n = m.nv
+  let q = FixedArray::make(n, 0.0)
+  let v = FixedArray::make(n, 0.0)
+  let a = FixedArray::make(n, 0.0)
+  for k in 0..<n {
+    q[k] = 0.7 * @math.sin(2.0 * k.to_double() + 0.5)
+    v[k] = @math.cos(k.to_double())
+    a[k] = 0.5 - 0.2 * k.to_double()
+  }
+  let d = @rbd.rnea_derivatives(m, q, v, a)
+  let f = @rbd.aba_derivatives(m, q, v, a)
+  let h = 1.0e-6
+  let bump = fn(x : FixedArray[Double], k : Int32, s : Double) {
+    let y = x.copy()
+    y[k] = y[k] + s
+    y
+  }
+  for k in 0..<n {
+    let tq = @rbd.rnea(m, bump(q, k, h), v, a)
+    let tq_ = @rbd.rnea(m, bump(q, k, -h), v, a)
+    let tv = @rbd.rnea(m, q, bump(v, k, h), a)
+    let tv_ = @rbd.rnea(m, q, bump(v, k, -h), a)
+    let aq = @rbd.aba(m, bump(q, k, h), v, a)
+    let aq_ = @rbd.aba(m, bump(q, k, -h), v, a)
+    let av = @rbd.aba(m, q, bump(v, k, h), a)
+    let av_ = @rbd.aba(m, q, bump(v, k, -h), a)
+    for r in 0..<n {
+      let s = 0.5 / h
+      near("dtau/dq", d.dtau_dq.at(r, k), (tq[r] - tq_[r]) * s, 1.0e-6)
+      near("dtau/dv", d.dtau_dv.at(r, k), (tv[r] - tv_[r]) * s, 1.0e-6)
+      near("dqdd/dq", f.dqdd_dq.at(r, k), (aq[r] - aq_[r]) * s, 1.0e-6)
+      near("dqdd/dv", f.dqdd_dv.at(r, k), (av[r] - av_[r]) * s, 1.0e-6)
+    }
+  }
+}

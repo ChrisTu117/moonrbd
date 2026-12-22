@@ -24,6 +24,8 @@ is tested against Pinocchio's own results.
 | `joint_jacobian`, `frame_jacobian` | 6 x nv Jacobians in the `Local`, `World` or `LocalWorldAligned` frame | |
 | `com_jacobian(model, q)` | 3 x nv Jacobian of the centre of mass | |
 | `kinetic_energy`, `potential_energy`, `center_of_mass` | Energies, centre of mass | |
+| `rnea_derivatives(model, q, v, a)` | ∂τ/∂q, ∂τ/∂v, ∂τ/∂a, exact | Forward-mode RNEA |
+| `aba_derivatives(model, q, v, tau)` | ∂q̈/∂q, ∂q̈/∂v, ∂q̈/∂τ = M⁻¹, exact | From the RNEA derivatives |
 | `@urdf.load_urdf(text)` | A model from a URDF file, fixed or floating base | |
 
 Joint types: revolute and prismatic about any axis, spherical (unit
@@ -87,7 +89,10 @@ moon run src/examples/double_pendulum
   floating-base humanoid, and a random tree with every joint type), draws
   five random states for each, and records Pinocchio's forward
   kinematics, RNEA, ABA, CRBA, nonlinear effects, gravity torques,
-  energies, centre of mass, joint, frame and centre-of-mass Jacobians.
+  energies, centre of mass, joint, frame and centre-of-mass Jacobians,
+  and the derivatives of RNEA and ABA (`computeRNEADerivatives`,
+  `computeABADerivatives`; the generator first checks those against
+  finite differences).
   moonrbd reproduces all of them to 1e-9 relative.
 - **URDF against Pinocchio's parser.** [tools/test_robot.urdf](tools/test_robot.urdf)
   is loaded by both libraries; joint order, frame placements, RNEA, the
@@ -98,13 +103,25 @@ moon run src/examples/double_pendulum
 - **Invariants.** The mass matrix equals RNEA column by column and is
   positive definite, ABA inverts RNEA, kinetic energy is vᵀMv/2, a freely
   swinging arm conserves energy, and the frame Jacobian matches a finite
-  difference of the frame's position.
+  difference of the frame's position, and the dynamics derivatives match
+  central finite differences.
 
 CI runs all tests on the wasm, wasm-gc, js and native backends, runs the
 example on each, and requires at least 90% line coverage of the library.
 
 The generator scripts need Python with `pin==4.1.0`; the generated data
 is checked in, so running the tests needs only MoonBit.
+
+## Derivatives
+
+The derivatives are what gradient-based trajectory optimisation, model
+predictive control and system identification need. `rnea_derivatives`
+runs one tangent pass of the RNEA per degree of freedom, so the cost is
+O(nv n) and the result is exact, not a finite difference. Derivatives with
+respect to q are taken in the tangent space, as in Pinocchio: for
+spherical and free-flyer joints, column k is the derivative with respect
+to a small local rotation or translation of that joint, not with respect
+to a quaternion component.
 
 ## Conventions
 
@@ -121,7 +138,7 @@ so nq and nv differ.
   Pinocchio uses (cos, sin) for them, so q differs for those joints.
   Planar joints, mimic joints, joint limits and collision or visual
   geometry are not read.
-- No contacts, constraints or derivatives of the dynamics yet.
+- No contacts or constraints yet.
 
 ## License
 

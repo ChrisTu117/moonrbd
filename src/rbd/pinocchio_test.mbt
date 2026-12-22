@@ -133,6 +133,16 @@ fn check_model(
       rc.frame_jac_lwa,
     )
     close_all("\{tag} com J", @rbd.com_jacobian(model, rc.q).data, rc.com_jac)
+    if rc.dtau_dq.length() > 0 {
+      let d = @rbd.rnea_derivatives(model, rc.q, rc.v, rc.a)
+      close_all("\{tag} dtau/dq", d.dtau_dq.data, rc.dtau_dq)
+      close_all("\{tag} dtau/dv", d.dtau_dv.data, rc.dtau_dv)
+      close_all("\{tag} dtau/da", d.dtau_da.data, rc.mass_matrix)
+      let f = @rbd.aba_derivatives(model, rc.q, rc.v, rc.tau)
+      close_all("\{tag} dqdd/dq", f.dqdd_dq.data, rc.dqdd_dq)
+      close_all("\{tag} dqdd/dv", f.dqdd_dv.data, rc.dqdd_dv)
+      close_all("\{tag} dqdd/dtau", f.dqdd_dtau.data, rc.minv)
+    }
   }
 }
 
